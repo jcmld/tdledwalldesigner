@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TD LED Wall Designer</title>
+<meta name="description" content="Plan ROE LED walls for corporate events: panel counts and front-view drawings. Works offline.">
+<meta name="theme-color" content="#0f1720">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LED Wall">
+<style>
+  :root {
+    --bg: #0f1720;
+    --panel: #17222f;
+    --panel-2: #1e2c3c;
+    --line: #2c3e52;
+    --text: #e6edf3;
+    --muted: #93a4b6;
+    --accent: #1e90ff;
+    --half: #ffb020;
+    --danger: #ff5c5c;
+    --ok: #3ccf7a;
+    --missing-bg: #4a1d1d;
+    --missing-text: #ffb3b3;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: #0b121a;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  }
+  header h1 { font-size: 1.15rem; margin: 0; white-space: nowrap; }
+  .version {
+    font-size: .8rem; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: middle;
+  }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .status-line { width: 100%; font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  section.card, .wall {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  h3 { font-size: 1rem; margin: 0; }
+  button, .button {
+    font: inherit; font-size: .9rem; color: var(--text); background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+    min-height: 38px;
+  }
+  button:hover, .button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { color: var(--danger); }
+  button[hidden] { display: none; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 3px; }
+  input, select {
+    font: inherit; color: var(--text); background: #0d1620; border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 9px; width: 100%; min-height: 38px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  input.invalid { border-color: var(--danger); }
+  .grid { display: grid; gap: 10px 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .grid .wide { grid-column: span 2; }
+  .size-pair { display: flex; gap: 6px; align-items: flex-end; }
+  .size-pair > div { flex: 1; }
+  .size-pair .x { padding-bottom: 9px; color: var(--muted); }
+  .wall-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .wall-head h3 { flex: 1; min-width: 150px; }
+  .tag { font-size: .75rem; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line); color: var(--muted); }
+  .wall-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; margin-top: 12px; }
+  @media (max-width: 760px) { .wall-body { grid-template-columns: 1fr; } .grid .wide { grid-column: span 1; } }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .missing {
+    display: inline-block; background: var(--missing-bg); color: var(--missing-text);
+    border-radius: 4px; padding: 0 6px; font-size: .8rem; font-weight: 600; letter-spacing: .02em;
+  }
+  .later { color: var(--muted); font-style: italic; font-size: .85rem; }
+  .msg { border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-size: .88rem; }
+  .msg.error { background: #3b1717; border: 1px solid #7a2a2a; }
+  .msg.warn { background: #3a2e12; border: 1px solid #7a5d1c; }
+  .msg.info { background: #12293a; border: 1px solid #1f4c6e; }
+  .drawing { background: #0b121a; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .drawing svg { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+  .muted { color: var(--muted); }
+  .small { font-size: .85rem; }
+  .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  .help p, .help li { font-size: .92rem; }
+  .table-scroll { overflow-x: auto; }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #0b121a; border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px;
+    max-width: calc(100% - 32px); z-index: 20; display: none; font-size: .9rem;
+  }
+  #updateBanner { display: none; background: #12293a; border-bottom: 1px solid #1f4c6e; padding: 8px 16px; font-size: .9rem; }
+  #updateBanner button { margin-left: 8px; }
+  .empty { color: var(--muted); text-align: center; padding: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TD LED Wall Designer <span class="version" id="appVersion">v</span></h1>
+  <div class="header-actions">
+    <button id="btnNew" type="button" title="Start a new, empty show">New show</button>
+    <button id="btnOpen" type="button" title="Open a project file (.tdled.json) saved earlier">Open file</button>
+    <button id="btnSave" type="button" title="Download this show as a project file">Save file</button>
+    <button id="btnInstall" type="button" class="primary" hidden title="Install the app on this device">Install app</button>
+  </div>
+  <div class="status-line">
+    <span id="netStatus"></span>
+    <span id="offlineStatus"></span>
+    <span id="saveStatus"></span>
+  </div>
+</header>
+<div id="updateBanner">A new version of the app is ready. <button id="btnReload" type="button">Refresh now</button></div>
+<input type="file" id="fileOpen" accept=".json,application/json" hidden>
+<input type="file" id="fileData" accept=".json,application/json" hidden>
+
+<main>
+  <section class="card">
+    <h2>Show</h2>
+    <div class="grid">
+      <div class="wide">
+        <label for="showName">Show name</label>
+        <input id="showName" type="text" placeholder="e.g. Annual Sales Kickoff 2027" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="wall-head">
+      <h2 style="margin:0;flex:1">Walls</h2>
+      <button id="btnAddWall" type="button" class="primary">+ Add wall</button>
+    </div>
+    <div id="walls"></div>
+  </section>
+
+  <section class="card">
+    <h2>Show totals</h2>
+    <div id="totals" class="table-scroll"></div>
+  </section>
+
+  <section class="card">
+    <h2>Panel data</h2>
+    <p class="small muted">Every value comes from manufacturer spec sheets or from an Encore data file you load on this device.
+      Nothing is estimated. A value nobody has supplied yet shows as <span class="missing">missing</span>.</p>
+    <div id="dataSource" class="small"></div>
+    <div id="specTable" class="table-scroll"></div>
+    <div class="row-actions">
+      <button id="btnLoadData" type="button">Load data file (JSON)</button>
+      <button id="btnTemplate" type="button">Download blank data template</button>
+      <button id="btnClearData" type="button" class="danger">Remove loaded data</button>
+    </div>
+    <p class="small muted">A loaded data file stays on this device only. It is never uploaded anywhere.
+      Loading Excel data files comes in a later version.</p>
+  </section>
+
+  <section class="card help">
+    <details>
+      <summary>Help: how to use this app</summary>
+      <ol>
+        <li><b>Name the show</b> at the top. Everything saves on this device automatically as you type.</li>
+        <li><b>Add a wall</b> for each LED wall. Pick the panel type (GP2.6, DM2.6 or BP2V2) and whether it is
+          <b>Ground</b> (ground-stacked) or <b>Flown</b>.</li>
+        <li><b>Enter the size</b> either as <b>tiles</b> (panels wide × panels high) or as a <b>physical size</b>
+          (width × height in metres or feet).
+          <ul>
+            <li>Tiles high can end in <b>.5</b> for a half-panel row, e.g. 6.5 = 6 full rows + 1 half row.</li>
+            <li>The half row goes <b>on top</b> for ground walls and <b>at the bottom</b> for flown walls.</li>
+            <li>Physical size needs the panel width and height. Until those are loaded, the app says they are missing.
+              With them, it uses the largest layout that fits inside the size you entered and shows the real size.</li>
+          </ul>
+        </li>
+        <li>Each wall shows its <b>panel counts</b> and a <b>front-view drawing</b>. Without panel dimensions the drawing is a
+          not-to-scale sketch.</li>
+        <li><b>Save file</b> downloads the show as a project file (.tdled.json) you can keep, email or open on another
+          device with <b>Open file</b>.</li>
+        <li><b>Panel data:</b> use <b>Download blank data template</b>, fill the values from official spec sheets
+          and Encore SOPs, then <b>Load data file</b>. It stays on this device only.</li>
+        <li><b>Install app</b> appears when your browser allows installing. On iPhone/iPad: Share button → Add to Home Screen.
+          After one visit online, the app works with no internet.</li>
+      </ol>
+      <p class="muted small">Coming in later versions: structure, ballast, Brompton processing, power and data, Encore SOP checks,
+        pull list, PDF drawing set, Excel equipment list, content guide and screen layout drawing.</p>
+    </details>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const APP_VERSION = '1.00';
+
+// ---------------------------------------------------------------------------
+// Panel types and built-in public specs.
+// RULE: values here must come ONLY from official ROE spec sheets.
+// Until a spec sheet is supplied, every value stays null (shown as "missing").
+// Encore ballast/SOP values must NEVER be written here (the repository is public).
+// ---------------------------------------------------------------------------
+const PANEL_TYPES = ['GP2.6', 'DM2.6', 'BP2V2'];
+const PANEL_NAMES = {
+  'GP2.6': 'ROE Graphite GP2.6',
+  'DM2.6': 'ROE Diamond DM2.6',
+  'BP2V2': 'ROE Black Pearl BP2V2'
+};
+const SPEC_FIELDS = [
+  { key: 'widthMm', label: 'Width', unit: 'mm' },
+  { key: 'heightMm', label: 'Height', unit: 'mm' },
+  { key: 'weightKg', label: 'Weight', unit: 'kg' }
+];
+const PANEL_PARTS = [
+  { key: 'full', label: 'Full panel' },
+  { key: 'half', label: 'Half panel' }
+];
+function blankPanelSpec() {
+  return {
+    full: { widthMm: null, heightMm: null, weightKg: null },
+    half: { widthMm: null, heightMm: null, weightKg: null }
+  };
+}
+const BUILT_IN_SPECS = {
+  'GP2.6': blankPanelSpec(),
+  'DM2.6': blankPanelSpec(),
+  'BP2V2': blankPanelSpec()
+};
+
+const STORE_SHOW = 'tdledwalldesigner.show';
+const STORE_DATA = 'tdledwalldesigner.data';
+const MM_PER_FT = 304.8;
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const MISSING = '<span class="missing">missing</span>';
+function isNum(v) { return typeof v === 'number' && isFinite(v); }
+function fmtNum(n, dp) { return isNum(n) ? n.toLocaleString(undefined, { maximumFractionDigits: dp == null ? 2 : dp }) : MISSING; }
+function fmtFtIn(mm) {
+  if (!isNum(mm)) return MISSING;
+  const totalIn = Math.round((mm / 25.4) * 10) / 10;
+  const ft = Math.floor(totalIn / 12);
+  const inch = Math.round((totalIn - ft * 12) * 10) / 10;
+  return ft + "′ " + inch + '″';
+}
+function fmtLen(mm) {
+  if (!isNum(mm)) return MISSING;
+  return (mm / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 }) + ' m (' + fmtFtIn(mm) + ')';
+}
+function uid() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3500);
+}
+function storageGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function storageSet(key, val) { try { localStorage.setItem(key, val); return true; } catch (e) { return false; } }
+function storageDel(key) { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } }
+function download(filename, text) {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function safeFileName(s) { return (String(s || '').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'show'); }
+
+// ---------------------------------------------------------------------------
+// Device data file (public specs / Encore values) - stored on this device only
+// ---------------------------------------------------------------------------
+let loadedData = null; // { fileName, loadedAt, source, panels: {...}, raw }
+
+function loadDeviceData() {
+  const raw = storageGet(STORE_DATA);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+// Returns { value, source } for one spec value. Loaded data wins over built-in values.
+function getSpec(type, part, field) {
+  const l = loadedData && loadedData.panels && loadedData.panels[type] && loadedData.panels[type][part];
+  if (l && isNum(l[field])) return { value: l[field], source: 'loaded' };
+  const b = BUILT_IN_SPECS[type] && BUILT_IN_SPECS[type][part];
+  if (b && isNum(b[field])) return { value: b[field], source: 'built-in' };
+  return { value: null, source: null };
+}
+function specVal(type, part, field) { return getSpec(type, part, field).value; }
+
+function parseDataFile(text, fileName) {
+  let obj;
+  try { obj = JSON.parse(text); } catch (e) { throw new Error('This file is not valid JSON.'); }
+  if (!obj || typeof obj !== 'object' || !obj.panels || typeof obj.panels !== 'object') {
+    throw new Error('This does not look like a TD LED Wall Designer data file (no "panels" section). Use the blank data template.');
+  }
+  const panels = {};
+  const warnings = [];
+  let count = 0;
+  for (const type of PANEL_TYPES) {
+    panels[type] = blankPanelSpec();
+    const src = obj.panels[type];
+    if (!src) continue;
+    for (const p of PANEL_PARTS) {
+      for (const f of SPEC_FIELDS) {
+        const v = src[p.key] ? src[p.key][f.key] : undefined;
+        if (v === null || v === undefined || v === '') continue;
+        if (typeof v === 'number' && isFinite(v) && v > 0) { panels[type][p.key][f.key] = v; count++; }
+        else warnings.push(type + ' ' + p.label.toLowerCase() + ' ' + f.label.toLowerCase() + ' is not a positive number, so it was ignored.');
+      }
+    }
+  }
+  return {
+    fileName: fileName,
+    loadedAt: new Date().toISOString(),
+    source: typeof obj.source === 'string' ? obj.source : '',
+    panels: panels,
+    // Other sections (e.g. Encore ballast table, SOP values) are kept on the device for later versions.
+    extra: Object.fromEntries(Object.entries(obj).filter(([k]) => !['panels', 'source', 'kind'].includes(k))),
+    valueCount: count,
+    warnings: warnings
+  };
+}
+
+function dataTemplate() {
+  const panels = {};
+  for (const t of PANEL_TYPES) panels[t] = blankPanelSpec();
+  return {
+    kind: 'tdledwalldesigner-data',
+    source: 'Write where these values came from, e.g. ROE GP2.6 spec sheet rev X, Encore SOP dated ...',
+    note: 'Fill each null with the value from the official spec sheet (mm and kg). Leave null if you do not have it. Keep this file private if it holds Encore values.',
+    panels: panels
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Show state
+// ---------------------------------------------------------------------------
+function newWall(n) {
+  return {
+    id: uid(),
+    name: 'Wall ' + n,
+    panel: 'GP2.6',
+    rigging: 'ground',     // 'ground' or 'flown'
+    sizeMode: 'tiles',     // 'tiles' or 'physical'
+    tilesW: 8,
+    tilesH: 4.5,
+    physW: '',
+    physH: '',
+    unit: 'm'              // 'm' or 'ft'
+  };
+}
+function newShow() {
+  return { name: '', walls: [newWall(1)] };
+}
+let show = newShow();
+
+function normaliseShow(s) {
+  const out = { name: typeof s.name === 'string' ? s.name : '', walls: [] };
+  const walls = Array.isArray(s.walls) ? s.walls : [];
+  walls.forEach((w, i) => {
+    const base = newWall(i + 1);
+    out.walls.push({
+      id: typeof w.id === 'string' ? w.id : base.id,
+      name: typeof w.name === 'string' ? w.name : base.name,
+      panel: PANEL_TYPES.includes(w.panel) ? w.panel : base.panel,
+      rigging: w.rigging === 'flown' ? 'flown' : 'ground',
+      sizeMode: w.sizeMode === 'physical' ? 'physical' : 'tiles',
+      tilesW: w.tilesW != null ? w.tilesW : base.tilesW,
+      tilesH: w.tilesH != null ? w.tilesH : base.tilesH,
+      physW: w.physW != null ? w.physW : '',
+      physH: w.physH != null ? w.physH : '',
+      unit: w.unit === 'ft' ? 'ft' : 'm'
+    });
+  });
+  return out;
+}
+
+function projectFileObject() {
+  return {
+    kind: 'tdledwalldesigner-project',
+    fileVersion: 1,
+    appVersion: APP_VERSION,
+    savedAt: new Date().toISOString(),
+    show: show
+  };
+}
+
+let saveTimer = null;
+function autosave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const ok = storageSet(STORE_SHOW, JSON.stringify(projectFileObject()));
+    $('saveStatus').textContent = ok
+      ? 'Saved on this device ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : 'Could not save on this device (storage blocked). Use Save file.';
+  }, 300);
+}
+
+// ---------------------------------------------------------------------------
+// Wall calculation: works out the layout. Never guesses missing values.
+// ---------------------------------------------------------------------------
+function calcWall(w) {
+  const r = { errors: [], warnings: [], notes: [], cols: null, fullRows: null, halfRow: 0,
+    full: null, half: null, widthMm: null, heightMm: null, weightKg: null, missing: [] };
+  const fw = specVal(w.panel, 'full', 'widthMm');
+  const fh = specVal(w.panel, 'full', 'heightMm');
+  const hw = specVal(w.panel, 'half', 'widthMm');
+  const hh = specVal(w.panel, 'half', 'heightMm');
+  const fwt = specVal(w.panel, 'full', 'weightKg');
+  const hwt = specVal(w.panel, 'half', 'weightKg');
+
+  if (w.sizeMode === 'tiles') {
+    const W = Number(w.tilesW);
+    const H = Number(w.tilesH);
+    if (!(W >= 1 && Number.isInteger(W))) r.errors.push('Tiles wide must be a whole number of 1 or more.');
+    if (!(H >= 0.5 && Number.isInteger(H * 2))) r.errors.push('Tiles high must be 0.5 or more, in steps of 0.5 (e.g. 6 or 6.5).');
+    if (r.errors.length) return r;
+    r.cols = W;
+    r.fullRows = Math.floor(H);
+    r.halfRow = H % 1 ? 1 : 0;
+  } else {
+    const k = w.unit === 'ft' ? MM_PER_FT : 1000;
+    const Wmm = Number(w.physW) * k;
+    const Hmm = Number(w.physH) * k;
+    if (w.physW === '' || w.physH === '' || !(Wmm > 0) || !(Hmm > 0)) {
+      r.errors.push('Enter a width and height greater than 0.');
+      return r;
+    }
+    const need = [];
+    if (!isNum(fw)) need.push('full panel width');
+    if (!isNum(fh)) need.push('full panel height');
+    if (need.length) {
+      r.errors.push('Physical size cannot be converted to tiles because the ' + w.panel + ' ' + need.join(' and ') +
+        (need.length > 1 ? ' are' : ' is') + ' missing. Load a data file with these values, or enter the size in tiles.');
+      return r;
+    }
+    const eps = 1e-6;
+    r.cols = Math.floor(Wmm / fw + eps);
+    r.fullRows = Math.floor(Hmm / fh + eps);
+    const rest = Hmm - r.fullRows * fh;
+    if (isNum(hh)) {
+      r.halfRow = rest + eps >= hh ? 1 : 0;
+    } else {
+      r.halfRow = 0;
+      if (rest > eps) r.warnings.push('The half panel height is missing, so the app could not check whether a half row fits. Only full rows are used.');
+    }
+    if (r.cols < 1 || r.fullRows + r.halfRow < 1) {
+      r.errors.push('That size is smaller than one panel.');
+      r.cols = null; r.fullRows = null; r.halfRow = 0;
+      return r;
+    }
+    r.notes.push('Uses the largest layout that fits inside ' + w.physW + ' × ' + w.physH + ' ' + w.unit + '.');
+  }
+
+  r.full = r.cols * r.fullRows;
+  r.half = r.cols * r.halfRow;
+
+  // Real size and weight only when every needed value is known.
+  if (isNum(fw)) {
+    r.widthMm = r.cols * fw;
+    if (r.halfRow && isNum(hw) && Math.abs(hw - fw) > 0.5) {
+      r.warnings.push('The half panel width (' + hw + ' mm) differs from the full panel width (' + fw + ' mm). Check the spec sheet.');
+    }
+  } else r.missing.push('full panel width');
+  if (isNum(fh) && (!r.halfRow || isNum(hh))) r.heightMm = r.fullRows * fh + r.halfRow * (hh || 0);
+  else {
+    if (!isNum(fh)) r.missing.push('full panel height');
+    if (r.halfRow && !isNum(hh)) r.missing.push('half panel height');
+  }
+  if ((r.full === 0 || isNum(fwt)) && (r.half === 0 || isNum(hwt))) r.weightKg = r.full * (fwt || 0) + r.half * (hwt || 0);
+  else {
+    if (r.full > 0 && !isNum(fwt)) r.missing.push('full panel weight');
+    if (r.half > 0 && !isNum(hwt)) r.missing.push('half panel weight');
+  }
+  return r;
+}
+
+// ---------------------------------------------------------------------------
+// Front-view drawing (SVG)
+// ---------------------------------------------------------------------------
+function drawWall(w, r) {
+  if (r.cols == null) return '<div class="empty small">Drawing appears once the size is valid.</div>';
+  const fw = specVal(w.panel, 'full', 'widthMm');
+  const fh = specVal(w.panel, 'full', 'heightMm');
+  const hh = specVal(w.panel, 'half', 'heightMm');
+  const toScale = isNum(fw) && isNum(fh) && (!r.halfRow || isNum(hh));
+  // Not-to-scale sketch: full tiles drawn square, half tiles drawn half height.
+  const uw = toScale ? fw : 1, uh = toScale ? fh : 1, uhh = toScale ? (r.halfRow ? hh : 0) : 0.5;
+  const wallW = r.cols * uw;
+  const wallH = r.fullRows * uh + r.halfRow * uhh;
+  const scale = Math.min(600 / wallW, 340 / wallH);
+  const pw = uw * scale, ph = uh * scale, phh = uhh * scale;
+  const W = wallW * scale, H = wallH * scale;
+  const padX = 34, padTop = 34, padBottom = 46;
+  const vbW = W + padX * 2, vbH = H + padTop + padBottom;
+  const ground = w.rigging === 'ground';
+  const rows = [];
+  // Ground: half row on top. Flown: half row at the bottom.
+  if (r.halfRow && ground) rows.push('half');
+  for (let i = 0; i < r.fullRows; i++) rows.push('full');
+  if (r.halfRow && !ground) rows.push('half');
+
+  const thin = r.cols > 40 ? 0.5 : 1;
+  let s = '<svg viewBox="0 0 ' + vbW.toFixed(1) + ' ' + vbH.toFixed(1) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Front view of ' + esc(w.name) + '">';
+  let y = padTop;
+  rows.forEach((kind) => {
+    const h = kind === 'half' ? phh : ph;
+    for (let c = 0; c < r.cols; c++) {
+      s += '<rect x="' + (padX + c * pw).toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + pw.toFixed(2) + '" height="' + h.toFixed(2) +
+        '" fill="' + (kind === 'half' ? '#ffb020' : '#1e90ff') + '" fill-opacity="0.85" stroke="#0b121a" stroke-width="' + thin + '"/>';
+    }
+    y += h;
+  });
+  // Ground line or rigging bar
+  if (ground) {
+    const gy = padTop + H;
+    s += '<line x1="' + (padX - 20) + '" y1="' + gy + '" x2="' + (padX + W + 20) + '" y2="' + gy + '" stroke="#93a4b6" stroke-width="2"/>';
+    for (let x = padX - 20; x < padX + W + 20; x += 10) {
+      s += '<line x1="' + x + '" y1="' + (gy + 2) + '" x2="' + (x - 6) + '" y2="' + (gy + 8) + '" stroke="#93a4b6" stroke-width="1"/>';
+    }
+    s += '<text x="' + (padX + W / 2) + '" y="' + (gy + 24) + '" fill="#93a4b6" font-size="12" text-anchor="middle">FLOOR / STAGE (ground stacked)</text>';
+  } else {
+    s += '<rect x="' + (padX - 10) + '" y="' + (padTop - 12) + '" width="' + (W + 20) + '" height="6" fill="#93a4b6"/>';
+    s += '<text x="' + (padX + W / 2) + '" y="' + (padTop - 18) + '" fill="#93a4b6" font-size="12" text-anchor="middle">FLY BAR (flown)</text>';
+  }
+  // Dimension labels
+  const label = r.cols + ' wide × ' + (r.fullRows + r.halfRow * 0.5) + ' high' + (toScale ? '' : ' (not to scale)');
+  s += '<text x="' + (padX + W / 2) + '" y="' + (vbH - 6) + '" fill="#e6edf3" font-size="13" text-anchor="middle">' + esc(label) + '</text>';
+  if (ground) s += '<text x="' + (padX + W / 2) + '" y="' + (padTop - 10) + '" fill="#93a4b6" font-size="11" text-anchor="middle">TOP</text>';
+  s += '</svg>';
+  return s;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+function wallFormHtml(w, i) {
+  const opt = (val, cur, text) => '<option value="' + esc(val) + '"' + (val === cur ? ' selected' : '') + '>' + esc(text) + '</option>';
+  return '' +
+    '<div class="wall" data-id="' + esc(w.id) + '">' +
+      '<div class="wall-head">' +
+        '<h3><span class="muted">#' + (i + 1) + '</span> <span data-role="title">' + esc(w.name || 'Unnamed wall') + '</span></h3>' +
+        '<span class="tag" data-role="tag"></span>' +
+        '<button type="button" data-act="up" title="Move up">↑</button>' +
+        '<button type="button" data-act="down" title="Move down">↓</button>' +
+        '<button type="button" data-act="dup" title="Duplicate this wall">Duplicate</button>' +
+        '<button type="button" data-act="del" class="danger" title="Delete this wall">Delete</button>' +
+      '</div>' +
+      '<div class="grid">' +
+        '<div class="wide"><label>Wall name</label><input type="text" data-f="name" value="' + esc(w.name) + '" autocomplete="off"></div>' +
+        '<div><label>Panel type</label><select data-f="panel">' + PANEL_TYPES.map((t) => opt(t, w.panel, t + ' – ' + PANEL_NAMES[t].replace('ROE ', ''))).join('') + '</select></div>' +
+        '<div><label>Ground or flown</label><select data-f="rigging">' + opt('ground', w.rigging, 'Ground stacked') + opt('flown', w.rigging, 'Flown') + '</select></div>' +
+        '<div><label>Enter size as</label><select data-f="sizeMode">' + opt('tiles', w.sizeMode, 'Tiles (panels)') + opt('physical', w.sizeMode, 'Physical size') + '</select></div>' +
+      '</div>' +
+      '<div class="grid" style="margin-top:10px">' +
+        '<div class="wide" data-mode="tiles"' + (w.sizeMode === 'tiles' ? '' : ' hidden') + '><div class="size-pair">' +
+          '<div><label>Tiles wide</label><input type="number" inputmode="numeric" min="1" step="1" data-f="tilesW" value="' + esc(w.tilesW) + '"></div>' +
+          '<span class="x">×</span>' +
+          '<div><label>Tiles high</label><input type="number" inputmode="decimal" min="0.5" step="0.5" data-f="tilesH" value="' + esc(w.tilesH) + '"></div>' +
+        '</div><div class="small muted" style="margin-top:4px">Tiles high ending in .5 adds a half-panel row (e.g. 6.5).</div></div>' +
+        '<div class="wide" data-mode="physical"' + (w.sizeMode === 'physical' ? '' : ' hidden') + '><div class="size-pair">' +
+          '<div><label>Width</label><input type="number" inputmode="decimal" min="0" step="any" data-f="physW" value="' + esc(w.physW) + '"></div>' +
+          '<span class="x">×</span>' +
+          '<div><label>Height</label><input type="number" inputmode="decimal" min="0" step="any" data-f="physH" value="' + esc(w.physH) + '"></div>' +
+          '<div style="flex:0 0 80px"><label>Units</label><select data-f="unit">' + opt('m', w.unit, 'm') + opt('ft', w.unit, 'ft') + '</select></div>' +
+        '</div></div>' +
+      '</div>' +
+      '<div class="wall-body">' +
+        '<div data-role="results"></div>' +
+        '<div><div class="drawing" data-role="drawing"></div>' +
+          '<div class="legend"><span><span class="swatch" style="background:#1e90ff"></span>Full panel</span>' +
+          '<span><span class="swatch" style="background:#ffb020"></span>Half panel</span></div></div>' +
+      '</div>' +
+    '</div>';
+}
+
+function resultsHtml(w, r) {
+  let h = '';
+  r.errors.forEach((e) => { h += '<div class="msg error">' + esc(e) + '</div>'; });
+  r.warnings.forEach((e) => { h += '<div class="msg warn">' + esc(e) + '</div>'; });
+  if (r.cols == null) return h;
+  const ground = w.rigging === 'ground';
+  const rowsTxt = r.fullRows + ' full row' + (r.fullRows === 1 ? '' : 's') +
+    (r.halfRow ? ' + 1 half row ' + (ground ? 'on top' : 'at the bottom') : '');
+  h += '<table>' +
+    '<tr><th>Tiles</th><td class="num">' + r.cols + ' wide × ' + (r.fullRows + r.halfRow * 0.5) + ' high</td></tr>' +
+    '<tr><th>Rows</th><td>' + esc(rowsTxt) + '</td></tr>' +
+    '<tr><th>Full panels</th><td class="num"><b>' + r.full + '</b></td></tr>' +
+    '<tr><th>Half panels</th><td class="num"><b>' + r.half + '</b></td></tr>' +
+    '<tr><th>Total panels</th><td class="num">' + (r.full + r.half) + '</td></tr>' +
+    '<tr><th>Width</th><td>' + fmtLen(r.widthMm) + '</td></tr>' +
+    '<tr><th>Height</th><td>' + fmtLen(r.heightMm) + '</td></tr>' +
+    '<tr><th>Panel weight</th><td>' + (isNum(r.weightKg) ? fmtNum(r.weightKg, 1) + ' kg (' + fmtNum(r.weightKg * 2.20462, 0) + ' lb)' : MISSING) + '</td></tr>' +
+    '<tr><th>Structure, ballast, processing, power, data, SOP checks</th><td class="later">Coming in a later version</td></tr>' +
+    '</table>';
+  if (r.missing.length) h += '<div class="msg warn">Missing ' + esc(w.panel) + ' values: ' + esc(r.missing.join(', ')) + '.</div>';
+  r.notes.forEach((n) => { h += '<div class="msg info">' + esc(n) + '</div>'; });
+  return h;
+}
+
+function updateWallOutput(el, w) {
+  const r = calcWall(w);
+  el.querySelector('[data-role="results"]').innerHTML = resultsHtml(w, r);
+  el.querySelector('[data-role="drawing"]').innerHTML = drawWall(w, r);
+  el.querySelector('[data-role="title"]').textContent = w.name || 'Unnamed wall';
+  el.querySelector('[data-role="tag"]').textContent = w.panel + ' · ' + (w.rigging === 'ground' ? 'Ground' : 'Flown');
+  el.querySelector('[data-mode="tiles"]').hidden = w.sizeMode !== 'tiles';
+  el.querySelector('[data-mode="physical"]').hidden = w.sizeMode !== 'physical';
+  const tW = el.querySelector('[data-f="tilesW"]'), tH = el.querySelector('[data-f="tilesH"]');
+  if (w.sizeMode === 'tiles') {
+    tW.classList.toggle('invalid', !(Number(w.tilesW) >= 1 && Number.isInteger(Number(w.tilesW))));
+    tH.classList.toggle('invalid', !(Number(w.tilesH) >= 0.5 && Number.isInteger(Number(w.tilesH) * 2)));
+  }
+}
+
+function renderWalls() {
+  const box = $('walls');
+  if (!show.walls.length) {
+    box.innerHTML = '<div class="empty">No walls yet. Tap <b>+ Add wall</b>.</div>';
+  } else {
+    box.innerHTML = show.walls.map(wallFormHtml).join('');
+    box.querySelectorAll('.wall').forEach((el) => {
+      const w = show.walls.find((x) => x.id === el.dataset.id);
+      updateWallOutput(el, w);
+    });
+  }
+  renderTotals();
+}
+
+function renderTotals() {
+  const per = {};
+  let invalid = 0;
+  show.walls.forEach((w) => {
+    const r = calcWall(w);
+    if (r.cols == null) { invalid++; return; }
+    if (!per[w.panel]) per[w.panel] = { walls: 0, full: 0, half: 0, weight: 0, weightMissing: false };
+    const p = per[w.panel];
+    p.walls++; p.full += r.full; p.half += r.half;
+    if (isNum(r.weightKg)) p.weight += r.weightKg; else p.weightMissing = true;
+  });
+  const types = PANEL_TYPES.filter((t) => per[t]);
+  let h = '';
+  if (!types.length) h = '<div class="empty small">Totals appear once a wall has a valid size.</div>';
+  else {
+    h = '<table><tr><th>Panel type</th><th>Walls</th><th>Full panels</th><th>Half panels</th><th>Panel weight</th></tr>';
+    types.forEach((t) => {
+      const p = per[t];
+      h += '<tr><td>' + esc(PANEL_NAMES[t]) + '</td><td class="num">' + p.walls + '</td><td class="num"><b>' + p.full + '</b></td><td class="num"><b>' + p.half +
+        '</b></td><td>' + (p.weightMissing ? MISSING : fmtNum(p.weight, 1) + ' kg') + '</td></tr>';
+    });
+    h += '</table><p class="small muted">Panel counts only. Spares are not included.</p>';
+  }
+  if (invalid) h += '<div class="msg warn">' + invalid + ' wall' + (invalid === 1 ? ' is' : 's are') + ' not counted because the size is not valid yet.</div>';
+  $('totals').innerHTML = h;
+}
+
+function renderSpecs() {
+  let h = '<table><tr><th>Panel</th><th>Part</th>' + SPEC_FIELDS.map((f) => '<th>' + f.label + ' (' + f.unit + ')</th>').join('') + '</tr>';
+  PANEL_TYPES.forEach((t) => {
+    PANEL_PARTS.forEach((p, pi) => {
+      h += '<tr>' + (pi === 0 ? '<td rowspan="2">' + esc(PANEL_NAMES[t]) + '</td>' : '') + '<td>' + p.label + '</td>';
+      SPEC_FIELDS.forEach((f) => {
+        const s = getSpec(t, p.key, f.key);
+        h += '<td class="num">' + (isNum(s.value) ? fmtNum(s.value, 3) + ' <span class="muted small">(' + s.source + ')</span>' : MISSING) + '</td>';
+      });
+      h += '</tr>';
+    });
+  });
+  h += '</table>';
+  $('specTable').innerHTML = h;
+  if (loadedData) {
+    $('dataSource').innerHTML = '<div class="msg info">Loaded data file: <b>' + esc(loadedData.fileName) + '</b>, ' +
+      esc(new Date(loadedData.loadedAt).toLocaleString()) + (loadedData.source ? '<br>Source: ' + esc(loadedData.source) : '') + '</div>';
+  } else {
+    $('dataSource').innerHTML = '<div class="msg warn">No data file loaded on this device, and no official spec sheet values are built in yet.</div>';
+  }
+}
+
+function renderAll() {
+  $('showName').value = show.name;
+  renderSpecs();
+  renderWalls();
+}
+
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+$('showName').addEventListener('input', (e) => { show.name = e.target.value; autosave(); });
+
+$('btnAddWall').addEventListener('click', () => {
+  show.walls.push(newWall(show.walls.length + 1));
+  renderWalls(); autosave();
+  const last = $('walls').lastElementChild;
+  if (last && last.scrollIntoView) last.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+$('walls').addEventListener('input', onWallField);
+$('walls').addEventListener('change', onWallField);
+function onWallField(e) {
+  const f = e.target.dataset.f;
+  if (!f) return;
+  const el = e.target.closest('.wall');
+  const w = show.walls.find((x) => x.id === el.dataset.id);
+  if (!w) return;
+  const v = e.target.value;
+  if (f === 'tilesW' || f === 'tilesH') w[f] = v === '' ? '' : Number(v);
+  else w[f] = v;
+  updateWallOutput(el, w);
+  renderTotals();
+  autosave();
+}
+
+$('walls').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const el = btn.closest('.wall');
+  const idx = show.walls.findIndex((x) => x.id === el.dataset.id);
+  if (idx < 0) return;
+  const act = btn.dataset.act;
+  if (act === 'del') {
+    if (!confirm('Delete wall "' + (show.walls[idx].name || 'Unnamed wall') + '"?')) return;
+    show.walls.splice(idx, 1);
+  } else if (act === 'dup') {
+    const copy = Object.assign({}, show.walls[idx], { id: uid(), name: show.walls[idx].name + ' (copy)' });
+    show.walls.splice(idx + 1, 0, copy);
+  } else if (act === 'up' && idx > 0) {
+    [show.walls[idx - 1], show.walls[idx]] = [show.walls[idx], show.walls[idx - 1]];
+  } else if (act === 'down' && idx < show.walls.length - 1) {
+    [show.walls[idx + 1], show.walls[idx]] = [show.walls[idx], show.walls[idx + 1]];
+  } else return;
+  renderWalls(); autosave();
+});
+
+$('btnNew').addEventListener('click', () => {
+  if (!confirm('Start a new show? The current show on this device will be replaced. Use "Save file" first if you want to keep it.')) return;
+  show = newShow();
+  renderAll(); autosave();
+  toast('New show started.');
+});
+
+$('btnSave').addEventListener('click', () => {
+  download(safeFileName(show.name) + '.tdled.json', JSON.stringify(projectFileObject(), null, 2));
+  toast('Project file downloaded.');
+});
+
+$('btnOpen').addEventListener('click', () => $('fileOpen').click());
+$('fileOpen').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const obj = JSON.parse(await file.text());
+    if (!obj || obj.kind !== 'tdledwalldesigner-project' || !obj.show) throw new Error('not a project');
+    if (!confirm('Open "' + file.name + '"? The current show on this device will be replaced.')) return;
+    show = normaliseShow(obj.show);
+    renderAll(); autosave();
+    toast('Opened ' + file.name);
+  } catch (err) {
+    alert('Could not open this file. It is not a TD LED Wall Designer project file (.tdled.json).');
+  }
+});
+
+$('btnLoadData').addEventListener('click', () => $('fileData').click());
+$('fileData').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const data = parseDataFile(await file.text(), file.name);
+    loadedData = data;
+    storageSet(STORE_DATA, JSON.stringify(data));
+    renderSpecs(); renderWalls();
+    let msg = 'Loaded ' + data.valueCount + ' value' + (data.valueCount === 1 ? '' : 's') + ' from ' + file.name + '.';
+    if (data.warnings.length) msg += '\n\nIgnored:\n- ' + data.warnings.join('\n- ');
+    alert(msg);
+  } catch (err) {
+    alert('Could not load the data file: ' + err.message);
+  }
+});
+$('btnTemplate').addEventListener('click', () => {
+  download('tdledwalldesigner-data-template.json', JSON.stringify(dataTemplate(), null, 2));
+  toast('Blank data template downloaded.');
+});
+$('btnClearData').addEventListener('click', () => {
+  if (!loadedData) { toast('No data file is loaded.'); return; }
+  if (!confirm('Remove the loaded data file from this device?')) return;
+  loadedData = null;
+  storageDel(STORE_DATA);
+  renderSpecs(); renderWalls();
+  toast('Loaded data removed from this device.');
+});
+
+// ---------------------------------------------------------------------------
+// Install, offline and online status
+// ---------------------------------------------------------------------------
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $('btnInstall').hidden = false;
+});
+$('btnInstall').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => null);
+  installPrompt = null;
+  $('btnInstall').hidden = true;
+});
+window.addEventListener('appinstalled', () => { $('btnInstall').hidden = true; toast('App installed.'); });
+
+function updateNet() {
+  const on = navigator.onLine;
+  $('netStatus').innerHTML = '<span class="dot" style="background:' + (on ? 'var(--ok)' : 'var(--half)') + '"></span>' + (on ? 'Online' : 'Offline');
+}
+window.addEventListener('online', updateNet);
+window.addEventListener('offline', updateNet);
+
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    $('offlineStatus').textContent = 'Ready to work offline';
+  }).catch(() => {
+    $('offlineStatus').textContent = 'Offline use not available here';
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) $('updateBanner').style.display = 'block';
+  });
+  $('btnReload').addEventListener('click', () => location.reload());
+} else {
+  $('offlineStatus').textContent = 'This browser cannot work offline';
+}
+
+// ---------------------------------------------------------------------------
+// Start-up
+// ---------------------------------------------------------------------------
+$('appVersion').textContent = 'v' + APP_VERSION;
+loadedData = loadDeviceData();
+(function restore() {
+  const raw = storageGet(STORE_SHOW);
+  if (!raw) return;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && obj.show) show = normaliseShow(obj.show);
+  } catch (e) { /* keep new show */ }
+})();
+updateNet();
+renderAll();
+</script>
+</body>
+</html>

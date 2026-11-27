@@ -1,0 +1,84 @@
+# CLAUDE.md – rules for every session on this repository
+
+## Who you are working with
+
+The owner is **not a programmer**. For every change:
+- Explain what you changed in plain language and in detail.
+- Define technical terms the first time you use them (e.g. "branch", "commit", "service worker").
+- Say exactly what to click or check (which button, which screen, what they should see).
+
+## The project
+
+- **TD LED Wall Designer** (short name `tdledwalldesigner`), repository `jcmld/tdledwalldesigner`.
+- **Live site:** https://jcmld.github.io/tdledwalldesigner/ (GitHub Pages, served from `main`).
+- For technical directors and LED leads planning ROE LED walls (Graphite **GP2.6**, Diamond **DM2.6**,
+  Black Pearl **BP2V2**) for corporate events, ground-stacked and flown. Each wall is entered by tile count or
+  physical size. The app works out the build: panels, structure, ballast (Encore ballast table), Brompton
+  processing, power and data, and checks each wall against Encore ground-support and rigging SOPs.
+- **Half-panel rows go on top for ground walls and at the bottom for flown walls.**
+- Later versions: full equipment pull list and SOP checks per show; 11x17 PDF drawing set with the title block
+  "Prepared by John Morgan, Senior Technical Director, Encore"; Excel equipment list; content creation guide;
+  screen layout drawing. **Page titles in PDFs use Title Case** (capital first letter on every word).
+
+## Files
+
+- `index.html` is **the whole app**: HTML, CSS and JavaScript in one file. `const APP_VERSION` is shown in the header.
+- `sw.js` – service worker (offline support). The page is fetched network-first with a short timeout; everything
+  else cache-first. Its `VERSION` must always equal `APP_VERSION`. Add any new file or CDN library to `PRECACHE`.
+- `manifest.webmanifest` and `icons/` – make the app installable.
+- `README.md` – user-facing documentation.
+- No build step, no package manager. **Relative paths only** (the site lives in a sub-folder).
+
+## Data rules (very important)
+
+- Weights and values come **ONLY** from manufacturer spec sheets and Encore SOP values.
+  **Never invent, estimate or "typical" a value.** If a value is missing, the app shows it as **missing**.
+- **Never commit Encore SOP values or the Encore ballast table** – the repository is public. The app instead lets
+  the user load an Encore data file (JSON now, Excel later) that is stored on the device only.
+- Public ROE/Brompton specs may be built into `BUILT_IN_SPECS` only when taken from official spec sheets the user
+  uploads. Until then they stay `null` (missing). Note the source in a comment.
+- Test data with made-up numbers may be used in throwaway test scripts in the scratchpad only, never committed.
+- **Never commit passwords, API keys or private data.** `.gitignore` blocks common Encore/data file names as a safety net.
+
+## Storage and offline
+
+- Projects save on the device (localStorage/IndexedDB) and can be saved/opened as `.tdled.json` project files.
+  No account sync in v1.
+- Must work fully offline on phone and laptop (show sites have bad Wi-Fi), including PDF/Excel export and the
+  screen builder when those exist.
+- Outside libraries load from a CDN with **exact version numbers** and are pre-cached by `sw.js` at install.
+- **System fonts only**, no web fonts.
+
+## Branches
+
+- `main` is the live site.
+- **Always work on the working branch `tdledwalldesigner-v1`**, even when a session starts on a `claude/...` branch:
+  ```
+  git fetch origin tdledwalldesigner-v1
+  git checkout tdledwalldesigner-v1   # or: git checkout -B tdledwalldesigner-v1 origin/tdledwalldesigner-v1
+  ```
+  Commit and push there.
+- **Push to `main` only when the owner says "push to main" or "make it live"**, and only after checking it's a clean
+  fast-forward:
+  ```
+  git fetch origin main && git merge-base --is-ancestor origin/main tdledwalldesigner-v1
+  git push origin tdledwalldesigner-v1:main
+  ```
+  **Never force-push `main`.** If the check fails, tell the owner before doing anything.
+- A future v2 means a new `tdledwalldesigner-v2` branch from `main` and version 2.00 (then that becomes the working branch).
+
+## Checklist for every change
+
+1. Raise the version by 0.01 – `APP_VERSION` in `index.html` **and** `VERSION` in `sw.js`.
+2. Update `README.md` and the in-app help text when visible behaviour changes.
+3. Test in a browser: serve the folder with `python3 -m http.server`, load it with the pre-installed
+   Playwright/Chromium, check for console errors and try the changed feature (phone width too).
+4. Commit with the message `vX.YY: Short plain description` – one version per commit.
+5. Push to the working branch.
+6. Copy `index.html` to the scratchpad as `tdledwalldesigner-vX.YY.html` and send it to the owner so they can
+   download and try it. Tell them what only works on the live site (installing, offline use).
+
+## After every push to main
+
+Tell the owner: the site updates in **1 to 3 minutes**; check the **version number in the app header**; if it still
+shows the old one, **refresh the page** (an installed app may need closing and reopening, or tapping *Refresh now*).
