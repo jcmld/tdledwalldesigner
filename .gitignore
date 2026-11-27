@@ -1,0 +1,13 @@
+# Safety net: Encore data files must never be committed (this repository is public).
+# Keep Encore ballast/SOP data files on your device only.
+*encore*
+*Encore*
+*ENCORE*
+*ballast*
+*Ballast*
+*.xlsx
+*.xls
+*-data.json
+*.tdled.json
+private/
+.DS_Store

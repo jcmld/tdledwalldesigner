@@ -1,2 +1,83 @@
-# tdledwalldesigner
-LED wall planning tool for corporate events
+# TD LED Wall Designer
+
+**Live app:** https://jcmld.github.io/tdledwalldesigner/
+
+A planning tool for technical directors and LED leads building ROE LED walls for corporate events:
+**Graphite GP2.6**, **Diamond DM2.6** and **Black Pearl BP2V2**, ground-stacked or flown.
+
+It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
+after you have opened it online once.
+
+Current version: **2.00** (shown in the app header).
+
+## What the app does (version 2.00)
+
+The app is laid out in numbered steps (the list on the left; on a phone, tap ☰):
+
+1. **Project Dashboard** – totals for the show, a wall schedule, project details and saved projects.
+2. **Wall Designer** – enter each wall by tile count or physical size; ground stacked or flown.
+   Half-panel rows go **on top** for ground walls and **at the bottom** for flown walls.
+3. **Weight and Ballast** – wall weight from spec sheets and your data file; ballast from the Encore ballast table.
+4. **Processing and Data** – Brompton SX40 / XD plan and data cabling.
+5. **Power Distribution** – TRUE1 circuits, Socapex breakouts and distros.
+6. **Screen Builder** – arrange the walls with other screens; includes the Preset Guide.
+7. **Content Guide** – a media content creation guide PDF for the content teams.
+8. **Equipment List** – pull list for all walls with spares and ERF quantities.
+9. **Shipping and Truck** – packages, weight, cube and truck space.
+10. **Drawings and Outputs** – 11 x 17 PDF drawing set, Excel equipment list, content guide and every Screen Builder export.
+11. **Rules and Settings** – the device data file and the rules used by the calculations.
+
+The panel on the right shows the selected wall's key numbers and its SOP checks.
+
+### The device data file (important)
+
+This repository is public, so **Encore SOP values, the Encore ballast table and any value not yet taken from an
+official spec sheet are not built in**. Load your private data file in **Rules and Settings > Device data file**.
+It stays on that device and is never uploaded. Until it is loaded, ballast, most weights, rigging, shipping and the
+Encore SOP checks show as **missing** – the app never guesses a value.
+
+## Using the app
+
+1. On the **Project Dashboard**, name the project. Everything saves on your device automatically as you type.
+2. In **Wall Designer**, tap **+ Add wall** for each wall. Use **Duplicate** for walls of the same size – each stays its own wall.
+3. **Save file** (top bar) downloads the project as a `.tdled.json` file. Keep it with the show files, or open it on
+   another device with **Open file**.
+4. **Saved projects** on the dashboard keeps one project per show on this device (New, Duplicate, Delete).
+
+### Panel data (spec values)
+
+- Values come **only** from official ROE/Brompton spec sheets and Encore SOP values. Nothing is estimated.
+- **Built in now:**
+  - **ROE Graphite GP2.6** (SMD 1515 version, from the ROE Graphite spec sheet): full panel 500 × 1000 × 80 mm, 9 kg,
+    192 × 384 px, 320 W max / 160 W average, max hanging 12, max stacking 6; half panel 500 × 500 × 80 mm, 5.2 kg,
+    192 × 192 px, 160 W / 80 W, max hanging 24, max stacking 12.
+  - **Brompton SX40** processor (from the ROE SX40 spec sheet), shown for reference.
+- **Still missing:** ROE Diamond DM2.6 and Black Pearl BP2V2 (waiting for their official spec sheets).
+- To use your own values: in the **Panel data** section tap **Download blank data template**, fill in the
+  values (millimetres and kilograms) from the official sheets, then tap **Load data file (JSON)**.
+- A loaded data file stays **on that device only**. It is never uploaded and never goes into this public repository.
+  **Remove loaded data** deletes it from the device.
+
+## Installing and offline use
+
+- **Laptop (Chrome or Edge):** open the live app and click **Install app** in the header
+  (or the install icon in the address bar).
+- **Android (Chrome):** tap **Install app**, or the browser menu → *Install app* / *Add to Home screen*.
+- **iPhone / iPad (Safari):** tap the Share button → **Add to Home Screen**.
+- After one visit while online, the app works with no internet. The header shows *Ready to work offline*.
+- When a new version is published, the app picks it up the next time you open it online and shows
+  **A new version of the app is ready — Refresh now**.
+
+Installing and offline use only work on the live site (the https address above), not when you open a
+downloaded copy of the HTML file directly.
+
+## Coming in later versions
+
+Structure, ballast (from the Encore ballast table), the Brompton processing plan, power distribution and data, Encore ground-support
+and rigging SOP checks, an equipment pull list, an 11×17 PDF drawing set, an Excel equipment list, a content
+creation guide, a screen layout drawing, and loading Excel data files.
+
+## Privacy
+
+Shows and loaded data files are stored only in your browser on your device. This repository is public, so it
+never contains Encore SOP or ballast data, passwords or other private information.
