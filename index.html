@@ -165,7 +165,7 @@
 
   <section class="card">
     <h2>Panel data</h2>
-    <p class="small muted">Every value comes from manufacturer spec sheets or from an Encore data file you load on this device.
+    <p class="small muted">Every value comes from manufacturer spec sheets (built in: ROE Graphite GP2.6 and Brompton SX40) or from a data file you load on this device.
       Nothing is estimated. A value nobody has supplied yet shows as <span class="missing">missing</span>.</p>
     <div id="dataSource" class="small"></div>
     <div id="specTable" class="table-scroll"></div>
@@ -190,12 +190,13 @@
           <ul>
             <li>Tiles high can end in <b>.5</b> for a half-panel row, e.g. 6.5 = 6 full rows + 1 half row.</li>
             <li>The half row goes <b>on top</b> for ground walls and <b>at the bottom</b> for flown walls.</li>
-            <li>Physical size needs the panel width and height. Until those are loaded, the app says they are missing.
-              With them, it uses the largest layout that fits inside the size you entered and shows the real size.</li>
+            <li>Physical size uses the panel width and height from the spec sheet (GP2.6 is built in; DM2.6 and BP2V2 are still missing).
+              It uses the largest layout that fits inside the size you entered and shows the real size.</li>
           </ul>
         </li>
-        <li>Each wall shows its <b>panel counts</b> and a <b>front-view drawing</b>. Without panel dimensions the drawing is a
-          not-to-scale sketch.</li>
+        <li>Each wall shows its <b>panel counts</b>, size, weight, pixels, panel power, whether it fits one Brompton SX40,
+          the ROE <b>max stacking</b> (ground) or <b>max hanging</b> (flown) column limit, and a <b>front-view drawing</b>.
+          Without panel dimensions the drawing is a not-to-scale sketch.</li>
         <li><b>Save file</b> downloads the show as a project file (.tdled.json) you can keep, email or open on another
           device with <b>Open file</b>.</li>
         <li><b>Panel data:</b> use <b>Download blank data template</b>, fill the values from official spec sheets
@@ -212,7 +213,7 @@
 
 <script>
 'use strict';
-const APP_VERSION = '1.00';
+const APP_VERSION = '1.01';
 
 // ---------------------------------------------------------------------------
 // Panel types and built-in public specs.
@@ -229,23 +230,75 @@ const PANEL_NAMES = {
 const SPEC_FIELDS = [
   { key: 'widthMm', label: 'Width', unit: 'mm' },
   { key: 'heightMm', label: 'Height', unit: 'mm' },
-  { key: 'weightKg', label: 'Weight', unit: 'kg' }
+  { key: 'depthMm', label: 'Depth', unit: 'mm' },
+  { key: 'weightKg', label: 'Weight', unit: 'kg' },
+  { key: 'pxW', label: 'Pixels wide', unit: 'px' },
+  { key: 'pxH', label: 'Pixels high', unit: 'px' },
+  { key: 'powerMaxW', label: 'Power max', unit: 'W' },
+  { key: 'powerAvgW', label: 'Power average', unit: 'W' },
+  { key: 'maxHang', label: 'Max hanging', unit: 'panels' },
+  { key: 'maxStack', label: 'Max stacking', unit: 'panels' }
 ];
 const PANEL_PARTS = [
   { key: 'full', label: 'Full panel' },
   { key: 'half', label: 'Half panel' }
 ];
+function blankPart() {
+  const o = {};
+  SPEC_FIELDS.forEach((f) => { o[f.key] = null; });
+  return o;
+}
 function blankPanelSpec() {
-  return {
-    full: { widthMm: null, heightMm: null, weightKg: null },
-    half: { widthMm: null, heightMm: null, weightKg: null }
-  };
+  return { full: blankPart(), half: blankPart() };
+}
+function specFrom(full, half) {
+  const s = blankPanelSpec();
+  Object.assign(s.full, full);
+  Object.assign(s.half, half);
+  return s;
 }
 const BUILT_IN_SPECS = {
-  'GP2.6': blankPanelSpec(),
-  'DM2.6': blankPanelSpec(),
-  'BP2V2': blankPanelSpec()
+  // Source: ROE Creative Display "Graphite" spec sheet, columns "GP2.6" and "GP2.6 Half"
+  // (SMD 1515 Black version, the one Encore stocks - NOT the "4 in 1" columns).
+  // Panel dimension 500 x 1000 x 80 mm (half 500 x 500 x 80 mm); resolution H x V 192 x 384 (half 192 x 192);
+  // weight 9 kg (half 5.2 kg); power max/average 320 W / 160 W (half 160 W / 80 W);
+  // max. hanging 12 panels (half 24); max. stacking 6 panels (half 12).
+  'GP2.6': specFrom(
+    { widthMm: 500, heightMm: 1000, depthMm: 80, weightKg: 9, pxW: 192, pxH: 384, powerMaxW: 320, powerAvgW: 160, maxHang: 12, maxStack: 6 },
+    { widthMm: 500, heightMm: 500, depthMm: 80, weightKg: 5.2, pxW: 192, pxH: 192, powerMaxW: 160, powerAvgW: 80, maxHang: 24, maxStack: 12 }
+  ),
+  'DM2.6': blankPanelSpec(),   // waiting for the official ROE Diamond spec sheet
+  'BP2V2': blankPanelSpec()    // waiting for the official ROE Black Pearl spec sheet
 };
+const BUILT_IN_SOURCES = {
+  'GP2.6': 'ROE Graphite spec sheet (GP2.6, SMD 1515)'
+};
+
+// Brompton processor. Source: ROE Creative Display "SX40 LED Processing Platform" spec sheet (Brompton-SX40).
+// Shown for reference; the processing plan (processors, ports, cabling) comes in a later version.
+const BUILT_IN_PROCESSORS = [
+  {
+    name: 'Brompton SX40',
+    source: 'ROE SX40 LED Processing Platform spec sheet',
+    loadingCapacityPx: 9000000,
+    maxWidthPx: 4096,
+    maxHeightPx: 4094,
+    rows: [
+      ['Inputs', '1 x SDI / 1 x HDMI 2.0'],
+      ['Input resolution', '4096 x 2160 60Hz (8 bit and 10 bit)'],
+      ['Loading capacity', '9 million pixels'],
+      ['Max width / height', '4096 / 4094 px'],
+      ['Output ports', '40 RJ45 / 4 XD distributor'],
+      ['Fiber', '4 x 10G single mode'],
+      ['Control ports', '2 x 1G Ethernet / DMX 512'],
+      ['Genlock / genlock loop', 'Yes / Yes'],
+      ['Height', '2U'],
+      ['Power consumption', '144 W'],
+      ['Power in', 'IEC'],
+      ['Weight', '7.5 kg']
+    ]
+  }
+];
 
 const STORE_SHOW = 'tdledwalldesigner.show';
 const STORE_DATA = 'tdledwalldesigner.data';
@@ -310,7 +363,7 @@ function getSpec(type, part, field) {
   const l = loadedData && loadedData.panels && loadedData.panels[type] && loadedData.panels[type][part];
   if (l && isNum(l[field])) return { value: l[field], source: 'loaded' };
   const b = BUILT_IN_SPECS[type] && BUILT_IN_SPECS[type][part];
-  if (b && isNum(b[field])) return { value: b[field], source: 'built-in' };
+  if (b && isNum(b[field])) return { value: b[field], source: 'spec sheet' };
   return { value: null, source: null };
 }
 function specVal(type, part, field) { return getSpec(type, part, field).value; }
@@ -500,7 +553,58 @@ function calcWall(w) {
     if (r.full > 0 && !isNum(fwt)) r.missing.push('full panel weight');
     if (r.half > 0 && !isNum(hwt)) r.missing.push('half panel weight');
   }
+
+  // Pixel resolution (from the spec sheet panel resolution).
+  const fpw = specVal(w.panel, 'full', 'pxW'), fph = specVal(w.panel, 'full', 'pxH');
+  const hpw = specVal(w.panel, 'half', 'pxW'), hph = specVal(w.panel, 'half', 'pxH');
+  if (isNum(fpw) && (r.fullRows === 0 || isNum(fph)) && (!r.halfRow || (isNum(hph) && isNum(hpw)))) {
+    r.pxW = r.cols * fpw;
+    r.pxH = r.fullRows * (fph || 0) + r.halfRow * (hph || 0);
+    if (r.halfRow && hpw !== fpw) r.warnings.push('Half panel pixel width differs from the full panel. Check the spec sheet.');
+  } else { r.pxW = null; r.pxH = null; }
+
+  // Panel power (spec sheet max / average per panel, LED panels only).
+  r.powerMaxW = sumParts(r, specVal(w.panel, 'full', 'powerMaxW'), specVal(w.panel, 'half', 'powerMaxW'));
+  r.powerAvgW = sumParts(r, specVal(w.panel, 'full', 'powerAvgW'), specVal(w.panel, 'half', 'powerAvgW'));
+
+  // Manufacturer column limit: max stacking (ground) or max hanging (flown), panels per column.
+  const limKey = w.rigging === 'ground' ? 'maxStack' : 'maxHang';
+  const limFull = specVal(w.panel, 'full', limKey), limHalf = specVal(w.panel, 'half', limKey);
+  r.limit = { kind: w.rigging === 'ground' ? 'stacking' : 'hanging', full: limFull, half: limHalf, status: 'missing', text: '' };
+  const colTxt = r.fullRows + ' full' + (r.halfRow ? ' + 1 half' : '') + ' per column';
+  if (r.halfRow === 0) {
+    if (isNum(limFull)) {
+      r.limit.status = r.fullRows <= limFull ? 'ok' : 'over';
+      r.limit.text = colTxt + '. Spec max ' + r.limit.kind + ': ' + limFull + ' full panels.';
+    }
+  } else if (r.fullRows === 0) {
+    if (isNum(limHalf)) {
+      r.limit.status = 1 <= limHalf ? 'ok' : 'over';
+      r.limit.text = colTxt + '. Spec max ' + r.limit.kind + ': ' + limHalf + ' half panels.';
+    }
+  } else if (isNum(limFull)) {
+    if (r.fullRows > limFull) {
+      r.limit.status = 'over';
+      r.limit.text = colTxt + '. The full panels alone exceed the spec max ' + r.limit.kind + ' of ' + limFull + ' full panels.';
+    } else {
+      r.limit.status = 'unknown';
+      r.limit.text = colTxt + '. Spec max ' + r.limit.kind + ': ' + limFull + ' full panels' +
+        (isNum(limHalf) ? ' or ' + limHalf + ' half panels' : '') +
+        '. The spec sheet does not say how a mix of full and half panels counts, so check this column against the ROE/Encore SOP.';
+    }
+  }
+  if (r.limit.status === 'missing') r.limit.text = 'Max ' + r.limit.kind + ' for ' + w.panel + ' is missing.';
+
+  // Single-processor reference check against the SX40 spec (not a processing plan).
+  const sx = BUILT_IN_PROCESSORS[0];
+  if (isNum(r.pxW) && isNum(r.pxH)) {
+    r.sx40 = (r.pxW * r.pxH <= sx.loadingCapacityPx && r.pxW <= sx.maxWidthPx && r.pxH <= sx.maxHeightPx);
+  } else r.sx40 = null;
   return r;
+}
+function sumParts(r, fullVal, halfVal) {
+  if ((r.full > 0 && !isNum(fullVal)) || (r.half > 0 && !isNum(halfVal))) return null;
+  return r.full * (fullVal || 0) + r.half * (halfVal || 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -619,11 +723,24 @@ function resultsHtml(w, r) {
     '<tr><th>Width</th><td>' + fmtLen(r.widthMm) + '</td></tr>' +
     '<tr><th>Height</th><td>' + fmtLen(r.heightMm) + '</td></tr>' +
     '<tr><th>Panel weight</th><td>' + (isNum(r.weightKg) ? fmtNum(r.weightKg, 1) + ' kg (' + fmtNum(r.weightKg * 2.20462, 0) + ' lb)' : MISSING) + '</td></tr>' +
-    '<tr><th>Structure, ballast, processing, power, data, SOP checks</th><td class="later">Coming in a later version</td></tr>' +
+    '<tr><th>Pixels</th><td class="num">' + (isNum(r.pxW) ? r.pxW + ' × ' + r.pxH + ' px' : MISSING) + '</td></tr>' +
+    '<tr><th>Panel power (max / avg)</th><td class="num">' + (isNum(r.powerMaxW) ? fmtNum(r.powerMaxW, 0) + ' W / ' + fmtNum(r.powerAvgW, 0) + ' W' : MISSING) + '</td></tr>' +
+    '<tr><th>Fits one Brompton SX40</th><td>' + (r.sx40 == null ? MISSING : r.sx40 ? 'Yes, within 9 million px and 4096 × 4094 px' : '<b style="color:var(--danger)">No</b>, over the 9 million px or 4096 × 4094 px limit') + '</td></tr>' +
+    '<tr><th>Column ' + r.limit.kind + ' limit</th><td>' + limitBadge(r.limit.status) + '</td></tr>' +
+    '<tr><th>Structure, ballast, processing plan, power distro, data, Encore SOP checks</th><td class="later">Coming in a later version</td></tr>' +
     '</table>';
+  h += '<div class="msg ' + ({ ok: 'info', over: 'error', unknown: 'warn', missing: 'warn' }[r.limit.status]) + '">' +
+    'Manufacturer ' + r.limit.kind + ' limit: ' + esc(r.limit.text) + '</div>';
   if (r.missing.length) h += '<div class="msg warn">Missing ' + esc(w.panel) + ' values: ' + esc(r.missing.join(', ')) + '.</div>';
   r.notes.forEach((n) => { h += '<div class="msg info">' + esc(n) + '</div>'; });
   return h;
+}
+
+function limitBadge(status) {
+  if (status === 'ok') return '<b style="color:var(--ok)">Within spec</b>';
+  if (status === 'over') return '<b style="color:var(--danger)">OVER spec limit</b>';
+  if (status === 'unknown') return '<b style="color:var(--half)">Check needed</b>';
+  return MISSING;
 }
 
 function updateWallOutput(el, w) {
@@ -661,46 +778,56 @@ function renderTotals() {
   show.walls.forEach((w) => {
     const r = calcWall(w);
     if (r.cols == null) { invalid++; return; }
-    if (!per[w.panel]) per[w.panel] = { walls: 0, full: 0, half: 0, weight: 0, weightMissing: false };
+    if (!per[w.panel]) per[w.panel] = { walls: 0, full: 0, half: 0, weight: 0, weightMissing: false, pMax: 0, pAvg: 0, powerMissing: false };
     const p = per[w.panel];
     p.walls++; p.full += r.full; p.half += r.half;
     if (isNum(r.weightKg)) p.weight += r.weightKg; else p.weightMissing = true;
+    if (isNum(r.powerMaxW) && isNum(r.powerAvgW)) { p.pMax += r.powerMaxW; p.pAvg += r.powerAvgW; } else p.powerMissing = true;
   });
   const types = PANEL_TYPES.filter((t) => per[t]);
   let h = '';
   if (!types.length) h = '<div class="empty small">Totals appear once a wall has a valid size.</div>';
   else {
-    h = '<table><tr><th>Panel type</th><th>Walls</th><th>Full panels</th><th>Half panels</th><th>Panel weight</th></tr>';
+    h = '<table><tr><th>Panel type</th><th>Walls</th><th>Full panels</th><th>Half panels</th><th>Panel weight</th><th>Panel power max / avg</th></tr>';
     types.forEach((t) => {
       const p = per[t];
       h += '<tr><td>' + esc(PANEL_NAMES[t]) + '</td><td class="num">' + p.walls + '</td><td class="num"><b>' + p.full + '</b></td><td class="num"><b>' + p.half +
-        '</b></td><td>' + (p.weightMissing ? MISSING : fmtNum(p.weight, 1) + ' kg') + '</td></tr>';
+        '</b></td><td>' + (p.weightMissing ? MISSING : fmtNum(p.weight, 1) + ' kg') + '</td><td>' +
+        (p.powerMissing ? MISSING : fmtNum(p.pMax, 0) + ' W / ' + fmtNum(p.pAvg, 0) + ' W') + '</td></tr>';
     });
-    h += '</table><p class="small muted">Panel counts only. Spares are not included.</p>';
+    h += '</table><p class="small muted">LED panels only (no spares, structure or processing).</p>';
   }
   if (invalid) h += '<div class="msg warn">' + invalid + ' wall' + (invalid === 1 ? ' is' : 's are') + ' not counted because the size is not valid yet.</div>';
   $('totals').innerHTML = h;
 }
 
 function renderSpecs() {
-  let h = '<table><tr><th>Panel</th><th>Part</th>' + SPEC_FIELDS.map((f) => '<th>' + f.label + ' (' + f.unit + ')</th>').join('') + '</tr>';
+  let h = '';
   PANEL_TYPES.forEach((t) => {
-    PANEL_PARTS.forEach((p, pi) => {
-      h += '<tr>' + (pi === 0 ? '<td rowspan="2">' + esc(PANEL_NAMES[t]) + '</td>' : '') + '<td>' + p.label + '</td>';
-      SPEC_FIELDS.forEach((f) => {
-        const s = getSpec(t, p.key, f.key);
-        h += '<td class="num">' + (isNum(s.value) ? fmtNum(s.value, 3) + ' <span class="muted small">(' + s.source + ')</span>' : MISSING) + '</td>';
+    h += '<h3 style="margin:14px 0 4px">' + esc(PANEL_NAMES[t]) + '</h3>' +
+      '<div class="small muted">' + (BUILT_IN_SOURCES[t] ? 'Built in from: ' + esc(BUILT_IN_SOURCES[t]) : 'No official spec sheet built in yet.') + '</div>' +
+      '<table><tr><th>Value</th>' + PANEL_PARTS.map((p) => '<th>' + p.label + '</th>').join('') + '</tr>';
+    SPEC_FIELDS.forEach((f) => {
+      h += '<tr><td>' + f.label + ' <span class="muted small">(' + f.unit + ')</span></td>';
+      PANEL_PARTS.forEach((p) => {
+        const sp = getSpec(t, p.key, f.key);
+        h += '<td class="num">' + (isNum(sp.value) ? fmtNum(sp.value, 3) + (sp.source === 'loaded' ? ' <span class="muted small">(loaded file)</span>' : '') : MISSING) + '</td>';
       });
       h += '</tr>';
     });
+    h += '</table>';
   });
-  h += '</table>';
+  BUILT_IN_PROCESSORS.forEach((pr) => {
+    h += '<h3 style="margin:18px 0 4px">' + esc(pr.name) + ' (processor)</h3><div class="small muted">Built in from: ' + esc(pr.source) + '</div><table>';
+    pr.rows.forEach(([k, v]) => { h += '<tr><td>' + esc(k) + '</td><td>' + esc(v) + '</td></tr>'; });
+    h += '</table>';
+  });
   $('specTable').innerHTML = h;
   if (loadedData) {
     $('dataSource').innerHTML = '<div class="msg info">Loaded data file: <b>' + esc(loadedData.fileName) + '</b>, ' +
       esc(new Date(loadedData.loadedAt).toLocaleString()) + (loadedData.source ? '<br>Source: ' + esc(loadedData.source) : '') + '</div>';
   } else {
-    $('dataSource').innerHTML = '<div class="msg warn">No data file loaded on this device, and no official spec sheet values are built in yet.</div>';
+    $('dataSource').innerHTML = '<div class="msg info">No data file loaded on this device. Values marked missing have not been supplied yet.</div>';
   }
 }
 

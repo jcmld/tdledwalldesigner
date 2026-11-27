@@ -8,9 +8,9 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **1.00** (shown in the app header).
+Current version: **1.01** (shown in the app header).
 
-## What version 1.00 does
+## What the app does (version 1.01)
 
 - One **show** with a list of **walls**.
 - For each wall you choose:
@@ -21,7 +21,12 @@ Current version: **1.00** (shown in the app header).
 - **Half-panel rows:** enter tiles high ending in **.5** (for example 6.5 = 6 full rows + 1 half row).
   The half row is placed **on top** for ground walls and **at the bottom** for flown walls.
 - Each wall shows its **full and half panel counts** and a **front-view drawing**
-  (blue = full panels, orange = half panels).
+  (blue = full panels, orange = half panels), drawn to scale when the panel sizes are known.
+- From the spec sheets, each wall also shows: real **width and height**, **panel weight**, **pixel resolution**,
+  **panel power** (max / average), whether it **fits one Brompton SX40** (9 million pixels, 4096 × 4094 px max),
+  and the ROE **column limit**: max stacking for ground walls, max hanging for flown walls.
+  - *Within spec* (green), *OVER spec limit* (red), or *Check needed* (orange). *Check needed* appears when a column mixes
+    full and half panels, because the ROE sheet gives separate limits for each and does not say how a mix counts.
 - **Show totals** add up the panels for every wall by panel type.
 - Any spec value that has not been supplied yet is shown clearly as **missing**. The app never guesses a value.
 
@@ -43,7 +48,12 @@ With the values loaded, it uses the **largest layout that fits inside** the size
 ### Panel data (spec values)
 
 - Values come **only** from official ROE/Brompton spec sheets and Encore SOP values. Nothing is estimated.
-- No official spec sheet values are built in yet, so all of them show as **missing** for now.
+- **Built in now:**
+  - **ROE Graphite GP2.6** (SMD 1515 version, from the ROE Graphite spec sheet): full panel 500 × 1000 × 80 mm, 9 kg,
+    192 × 384 px, 320 W max / 160 W average, max hanging 12, max stacking 6; half panel 500 × 500 × 80 mm, 5.2 kg,
+    192 × 192 px, 160 W / 80 W, max hanging 24, max stacking 12.
+  - **Brompton SX40** processor (from the ROE SX40 spec sheet), shown for reference.
+- **Still missing:** ROE Diamond DM2.6 and Black Pearl BP2V2 (waiting for their official spec sheets).
 - To use your own values: in the **Panel data** section tap **Download blank data template**, fill in the
   values (millimetres and kilograms) from the official sheets, then tap **Load data file (JSON)**.
 - A loaded data file stays **on that device only**. It is never uploaded and never goes into this public repository.
@@ -64,7 +74,7 @@ downloaded copy of the HTML file directly.
 
 ## Coming in later versions
 
-Structure, ballast (from the Encore ballast table), Brompton processing, power and data, Encore ground-support
+Structure, ballast (from the Encore ballast table), the Brompton processing plan, power distribution and data, Encore ground-support
 and rigging SOP checks, an equipment pull list, an 11×17 PDF drawing set, an Excel equipment list, a content
 creation guide, a screen layout drawing, and loading Excel data files.
 
