@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.01** (shown in the app header).
+Current version: **2.02** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -35,6 +35,14 @@ This repository is public, so **Encore SOP values, the Encore ballast table and 
 official spec sheet are not built in**. Load your private data file in **Rules and Settings > Device data file**.
 It stays on that device and is never uploaded. Until it is loaded, ballast, most weights, rigging, shipping and the
 Encore SOP checks show as **missing** – the app never guesses a value.
+
+## Install it as an app
+
+- **iPhone / iPad (Safari):** open the site, tap **Share**, then **Add to Home Screen**.
+- **Android (Chrome):** open the site, tap **⋮**, then **Install app** (or **Add to Home screen**).
+- **Laptop (Chrome or Edge):** click the **install** icon at the right end of the address bar, or **⋮ → Cast, save and share → Install page as app**.
+
+After you have opened it online once, it works with no internet. It opens in its own window with the gold TD icon.
 
 ## Using the app
 

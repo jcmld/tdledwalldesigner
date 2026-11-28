@@ -1,6 +1,6 @@
 // TD LED Wall Designer service worker.
 // VERSION must always match APP_VERSION in index.html.
-const VERSION = '2.01';
+const VERSION = '2.02';
 const CACHE = 'tdledwalldesigner-' + VERSION;
 const PAGE_TIMEOUT_MS = 3000;
 
@@ -15,6 +15,8 @@ const PRECACHE = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
+  './icons/favicon-16.png',
+  './favicon.ico',
   './builder.html',
   './pdf-lib.min.js',
   './lib/pptxgen.bundle.js',

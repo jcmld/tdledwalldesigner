@@ -1,12 +1,18 @@
 {
+  "id": "./",
   "name": "TD LED Wall Designer",
-  "short_name": "tdledwalldesigner",
+  "short_name": "TD LED",
   "description": "Plan ROE LED walls (GP2.6, DM2.6, BP2V2) for corporate events: build, ballast, processing, power, SOP checks, drawings and outputs. Works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#14171b",
-  "theme_color": "#14171b",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",
