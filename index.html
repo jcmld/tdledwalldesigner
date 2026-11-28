@@ -6,6 +6,7 @@
 <title>TD LED Wall Designer</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <meta name="theme-color" content="#14171b">
 <style>
 /* VOICE: field tool for a TD on a ballroom floor: blunt, legible, fast.
@@ -400,7 +401,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.00";
+const APP_VERSION="2.01";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;

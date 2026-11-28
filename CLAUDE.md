@@ -31,7 +31,7 @@ The owner is **not a programmer**. For every change:
 - `fonts/` – Roboto subsets embedded in the PDFs only (the app itself uses system fonts).
 - `sw.js` – service worker (offline support). Pages network-first with a short timeout, everything else cache-first.
   Its `VERSION` must always equal `APP_VERSION`. Every file above is in `PRECACHE`.
-- `manifest.webmanifest` and `icons/` – make the app installable.
+- `manifest.webmanifest` and `icons/` – make the app installable. Icons are made from the owner's gold "TD" logo (TD_LED.png).
 - `README.md` – user-facing documentation.
 - No build step, no package manager. **Relative paths only** (the site lives in a sub-folder).
 
@@ -62,17 +62,18 @@ The owner is **not a programmer**. For every change:
 ## Branches
 
 - `main` is the live site.
-- **Always work on the working branch `tdledwalldesigner-v1`**, even when a session starts on a `claude/...` branch:
+- **Always work on the working branch `tdledwalldesigner-v2`** (version 2.xx), even when a session starts on a `claude/...` branch:
   ```
-  git fetch origin tdledwalldesigner-v1
-  git checkout tdledwalldesigner-v1   # or: git checkout -B tdledwalldesigner-v1 origin/tdledwalldesigner-v1
+  git fetch origin tdledwalldesigner-v2
+  git checkout tdledwalldesigner-v2   # or: git checkout -B tdledwalldesigner-v2 origin/tdledwalldesigner-v2
   ```
+  `tdledwalldesigner-v1` is the old 1.xx branch and is no longer used.
   Commit and push there.
 - **Push to `main` only when the owner says "push to main" or "make it live"**, and only after checking it's a clean
   fast-forward:
   ```
-  git fetch origin main && git merge-base --is-ancestor origin/main tdledwalldesigner-v1
-  git push origin tdledwalldesigner-v1:main
+  git fetch origin main && git merge-base --is-ancestor origin/main tdledwalldesigner-v2
+  git push origin tdledwalldesigner-v2:main
   ```
   **Never force-push `main`.** If the check fails, tell the owner before doing anything.
 - A future v2 means a new `tdledwalldesigner-v2` branch from `main` and version 2.00 (then that becomes the working branch).

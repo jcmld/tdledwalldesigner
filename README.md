@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.00** (shown in the app header).
+Current version: **2.01** (shown in the app header).
 
 ## What the app does (version 2.00)
 
