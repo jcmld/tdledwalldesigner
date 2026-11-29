@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.03** (shown in the app header).
+Current version: **2.04** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -51,6 +51,21 @@ After you have opened it online once, it works with no internet. It opens in its
 3. **Save file** (top bar) downloads the project as a `.tdled.json` file. Keep it with the show files, or open it on
    another device with **Open file**.
 4. **Saved projects** on the dashboard keeps one project per show on this device (New, Duplicate, Delete).
+
+## Your projects on every device (sync file)
+
+All your projects can live in **one sync file** (`TD-LED-Sync.json`) in a cloud folder that all your devices can see –
+iCloud Drive, OneDrive, Google Drive or Dropbox. The **Sync across devices** box is on the Project Dashboard.
+
+- **First device (laptop, Chrome or Edge):** click **Create sync file** and save it in your cloud folder. From then on
+  every change saves to it automatically. When the app opens, click **Sync now** once if it asks (the browser needs
+  your OK each time).
+- **Another laptop:** click **Choose sync file** and pick the same file in the cloud folder.
+- **iPhone, iPad, Android (and Safari/Firefox):** tap **Open sync file** when you start and pick the file from the
+  cloud folder. When you finish, tap **Save sync file**, save it to the **same folder** and choose **Replace**.
+- When two devices change the same project, the **newer change wins**. Deleted projects are deleted everywhere.
+- Tick **Include my Encore data file** so a new device gets the ballast table and SOP values with your projects.
+  The sync file is then private – keep it in your own cloud folder, never on GitHub.
 
 ### Panel data (spec values)
 

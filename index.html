@@ -408,7 +408,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.03";
+const APP_VERSION="2.04";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1429,8 +1429,9 @@ const PRJ={idx:null,db:null,uid:null,timer:null,busy:false,dirty:false,
     for(const w of S.walls||[])w.qty=1},
   apply(d){S={proj:"Untitled project",walls:[],sel:0,have:{},spare:{},...d,rules:mergeRules(d.rules)};if(!S.plate30){if(S.rules.plate===35)S.rules.plate=30;S.plate30=true};
     if(!Array.isArray(S.walls))S.walls=[];this.migrate();S.sel=Math.min(S.sel||0,S.walls.length-1)},
-  touch(){if(!this.idx)return;const m=this.idx.meta[this.idx.cur]||(this.idx.meta[this.idx.cur]={});m.name=S.proj||"Untitled project";m.updated=Date.now();this.writeLocal(this.idx.cur);
-    this.dirty=true;clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(this.idx.cur),2000);this.renderSel()},
+  touch(){if(!this.idx)return;let same=false;try{same=localStorage.getItem(PDAT+this.idx.cur)===JSON.stringify(S)}catch(e){}if(same&&this.idx.meta[this.idx.cur]){this.renderSel();return}
+    const m=this.idx.meta[this.idx.cur]||(this.idx.meta[this.idx.cur]={});m.name=S.proj||"Untitled project";m.updated=Date.now();this.writeLocal(this.idx.cur);
+    this.dirty=true;clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(this.idx.cur),2000);this.renderSel();if(window.SYNC)SYNC.changed()},
   async push(id){if(!this.db||!this.uid||this.busy)return;const m=this.idx.meta[id],d=this.readLocal(id);if(!m||!d)return;this.busy=true;
     try{await this.db.collection("data/users/"+this.uid).doc(id).set({name:m.name,updated:m.updated,json:JSON.stringify(d)});this.dirty=false;this.status("Saved to your account. Open it on any device.")}
     catch(e){this.status(e&&e.code==="quota_exceeded"?"Account storage is full; projects are saved on this device only.":"Saved on this device. Account sync will retry.")}
@@ -1448,7 +1449,7 @@ const PRJ={idx:null,db:null,uid:null,timer:null,busy:false,dirty:false,
   create(name,silent){const id=this.newId();this.idx.meta[id]={name,updated:Date.now()};this.idx.cur=id;S.proj=name;this.writeLocal(id);if(!silent){this.push(id);this.refresh()}return id},
   open(id){if(!this.idx.meta[id]||id===this.idx.cur)return;this.flush();const d=this.readLocal(id);if(!d){this.status("That project is not on this device yet.");return}this.idx.cur=id;this.apply(d);this.writeLocal(id);this.refresh()},
   flush(){if(this.dirty){clearTimeout(this.timer);this.push(this.idx.cur)}},
-  async remove(id){const m=this.idx.meta[id];if(!m)return;delete this.idx.meta[id];try{localStorage.removeItem(PDAT+id)}catch(e){}
+  async remove(id){const m=this.idx.meta[id];if(!m)return;delete this.idx.meta[id];(this.idx.del=this.idx.del||{})[id]=Date.now();if(window.SYNC)SYNC.changed();try{localStorage.removeItem(PDAT+id)}catch(e){}
     if(this.db&&this.uid){try{await this.db.collection("data/users/"+this.uid).doc(id).set({deleted:true,updated:Date.now()})}catch(e){}}
     const rest=Object.keys(this.idx.meta).sort((a,b)=>this.idx.meta[b].updated-this.idx.meta[a].updated);
     if(rest.length){this.idx.cur=rest[0];this.apply(this.readLocal(rest[0])||{});this.writeLocal(rest[0]);this.refresh()}else{const keep={rules:S.rules,ship:S.ship};S={proj:"Untitled project",walls:[],pipeRows1:true,plate30:true,balAuto1:true,oneEach:true,sel:0,have:{},spare:{},info:{},...keep};this.create("Untitled project")}},
@@ -1545,6 +1546,66 @@ $("dupw").onclick=()=>{const w=S.walls[S.sel],c=JSON.parse(JSON.stringify(w)),ba
   if(!/\s\d+$/.test(w.name||"")){w.name=base+" 1"}while(names.has(base+" "+k))k++;c.name=base+" "+k;c.qty=1;let at=S.sel;S.walls.forEach((x,i)=>{if((x.name||"").replace(/\s+\d+$/,"")===base)at=Math.max(at,i)});S.walls.splice(at+1,0,c);S.sel=at+1;all()};
 $("pFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)openProjFile(f);e.target.value=""});
 window.addEventListener("pagehide",()=>PRJ.flush());
+/* ===== Sync file: share every project between devices through one file in a cloud folder
+   (iCloud Drive, OneDrive, Google Drive, Dropbox). Newer changes win, project by project.
+   Laptop (Chrome/Edge): the file is linked once and synced automatically.
+   Phone/tablet: Open sync file when you start, Save sync file when you finish. ===== */
+const SYNC={handle:null,timer:null,busy:false,ok:false,name:"TD-LED-Sync.json",
+  canLink:typeof window.showOpenFilePicker==="function"&&typeof window.showSaveFilePicker==="function",
+  blank(d){return!d||((!d.walls||!d.walls.length)&&/^(Untitled|New) project$/.test(d.proj||"Untitled project"))},
+  inc(){try{return localStorage.getItem("td-sync-incdata")!=="0"}catch(e){return true}},
+  build(){PRJ.writeLocal(PRJ.idx.cur);const projects={};
+    for(const id of Object.keys(PRJ.idx.meta)){const d=PRJ.readLocal(id);if(d&&!this.blank(d))projects[id]={name:PRJ.idx.meta[id].name,updated:PRJ.idx.meta[id].updated||0,data:d}}
+    const o={app:"tdledwalldesigner",kind:"tdledwalldesigner-sync",appVersion:APP_VERSION,saved:new Date().toISOString(),projects,deleted:PRJ.idx.del||{}};
+    if(this.inc()&&DATA){try{o.deviceData=JSON.parse(localStorage.getItem(STORE_DATA))}catch(e){}}return o},
+  merge(j){if(!j||j.kind!=="tdledwalldesigner-sync"||!j.projects||typeof j.projects!=="object")throw new Error("That is not a TD LED sync file.");
+    PRJ.writeLocal(PRJ.idx.cur);const idx=PRJ.idx;idx.del=idx.del||{};const r={added:0,updated:0,removed:0,data:false};let cur=false;
+    for(const[id,t]of Object.entries(j.deleted||{})){if((idx.del[id]||0)<t)idx.del[id]=t;const m=idx.meta[id];
+      if(m&&(m.updated||0)<=t){delete idx.meta[id];try{localStorage.removeItem(PDAT+id)}catch(e){}r.removed++;if(id===idx.cur)cur=true}}
+    if(Object.keys(j.projects).length)for(const id of Object.keys(idx.meta))if(!j.projects[id]&&this.blank(PRJ.readLocal(id))){delete idx.meta[id];try{localStorage.removeItem(PDAT+id)}catch(e){}if(id===idx.cur)cur=true}
+    for(const[id,q]of Object.entries(j.projects)){if(!q||!q.data||(idx.del[id]||0)>=(q.updated||0))continue;const m=idx.meta[id];
+      if(!m||(q.updated||0)>(m.updated||0)){try{localStorage.setItem(PDAT+id,JSON.stringify(q.data))}catch(e){continue}
+        idx.meta[id]={name:q.name||q.data.proj||"Project",updated:q.updated||Date.now()};m?r.updated++:r.added++;if(id===idx.cur)cur=true}}
+    if(!idx.meta[idx.cur]){const rest=Object.keys(idx.meta).sort((a,b)=>idx.meta[b].updated-idx.meta[a].updated);
+      if(rest.length){idx.cur=rest[0];cur=true}else{S={proj:"Untitled project",walls:[],pipeRows1:true,plate30:true,balAuto1:true,oneEach:true,sel:0,have:{},spare:{},info:{},rules:S.rules,ship:S.ship};PRJ.create("Untitled project",true);cur=false;PRJ.refresh()}}
+    try{localStorage.setItem(PIDX,JSON.stringify(idx))}catch(e){}
+    if(cur){const d=PRJ.readLocal(idx.cur);if(d){PRJ.apply(d);PRJ.refresh()}}else PRJ.renderSel();
+    if(j.deviceData&&j.deviceData.panels&&!DATA){try{localStorage.setItem(STORE_DATA,JSON.stringify(j.deviceData));r.data=true}catch(e){}}
+    return r},
+  said(r){const p=[];if(r.added)p.push(`${r.added} new`);if(r.updated)p.push(`${r.updated} updated`);if(r.removed)p.push(`${r.removed} deleted`);return p.length?p.join(", "):"no changes"},
+  stat(t){const el=$("syncStat");if(el)el.innerHTML=t},
+  time(){return new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})},
+  afterData(r){if(r.data){alert("Your Encore data file came in with the sync file. The app will reload to use it.");location.reload()}},
+  /* phone / tablet / any browser: open and save by hand */
+  open(file){const rd=new FileReader();rd.onload=()=>{try{const r=this.merge(JSON.parse(rd.result));this.stat(`Opened <b>${esc(file.name)}</b> at ${this.time()}: ${this.said(r)}. When you finish, tap <b>Save sync file</b>.`);this.afterData(r);if(this.handle&&this.ok)this.now(false,r)}
+      catch(e){this.stat("Could not open it: "+esc(e.message||"not a sync file"))}};rd.readAsText(file)},
+  async saveByHand(){const body=JSON.stringify(this.build()),file=new File([body],this.name,{type:"application/json"});
+    try{if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:this.name});this.stat(`Sync file sent at ${this.time()}. Save it to the same cloud folder and choose <b>Replace</b>.`);return}}
+    catch(e){if(e&&e.name==="AbortError"){this.stat("Not saved.");return}}
+    if(DL){await DL.save({filename:this.name,data:new Blob([body],{type:"application/json"})});this.stat(`Downloaded ${this.name} at ${this.time()}. Move it into your cloud folder, replacing the old one.`)}},
+  /* laptop (Chrome/Edge): link one file and keep it in step automatically */
+  idb(mode,fn){return new Promise((ok,no)=>{const q=indexedDB.open("td-sync",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onerror=()=>no(q.error);
+    q.onsuccess=()=>{const t=q.result.transaction("h",mode),st=t.objectStore("h"),rq=fn(st);t.oncomplete=()=>ok(rq&&rq.result);t.onerror=()=>no(t.error)}})},
+  async remember(h){this.handle=h;try{await this.idb("readwrite",st=>h?st.put(h,"file"):st.delete("file"))}catch(e){}this.ui()},
+  async link(create){try{const h=create?await showSaveFilePicker({suggestedName:this.name,types:[{description:"TD LED sync file",accept:{"application/json":[".json"]}}]})
+      :(await showOpenFilePicker({types:[{description:"TD LED sync file",accept:{"application/json":[".json"]}}]}))[0];
+      if(!h)return;if(!create&&(await h.requestPermission({mode:"readwrite"}))!=="granted"){this.stat("The app needs permission to change the file.");return}
+      await this.remember(h);await this.now(true)}catch(e){if(e&&e.name!=="AbortError")this.stat("Could not link the file: "+esc(e.message||e))}},
+  async unlink(){await this.remember(null);this.ok=false;this.stat("Sync file unlinked. Projects stay on this device.")},
+  async perm(ask){if(!this.handle)return false;let p=await this.handle.queryPermission({mode:"readwrite"});if(p!=="granted"&&ask)p=await this.handle.requestPermission({mode:"readwrite"});return this.ok=p==="granted"},
+  async now(ask,pre){if(!this.handle||this.busy)return;try{if(!(await this.perm(ask))){this.stat(`Linked to <b>${esc(this.handle.name)}</b>. Click <b>Sync now</b> to reconnect it (the browser asks once each time the app opens).`);this.ui();return}
+      this.busy=true;const f=await this.handle.getFile();let r=pre||{added:0,updated:0,removed:0,data:false};
+      if(f.size){const txt=await f.text();let j=null;try{j=JSON.parse(txt)}catch(e){}if(j&&j.kind==="tdledwalldesigner-sync"){const m=this.merge(j);if(!pre||m.added||m.updated||m.removed)r=m}else if(txt.trim()){this.stat(`<b>${esc(this.handle.name)}</b> is not a TD LED sync file. Choose another file.`);this.busy=false;return}}
+      const w=await this.handle.createWritable();await w.write(JSON.stringify(this.build()));await w.close();
+      this.stat(`Synced with <b>${esc(this.handle.name)}</b> at ${this.time()} (${this.said(r)}). Changes save to it automatically.`);this.afterData(r)}
+    catch(e){this.stat("Sync did not finish: "+esc(e.message||e)+". Projects are still saved on this device.")}finally{this.busy=false;this.ui()}},
+  changed(){if(!this.handle||!this.ok)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.now(false),3000)},
+  ui(){const c=$("syncCard");if(!c)return;const L=!!this.handle;c.querySelectorAll("[data-sl]").forEach(b=>b.hidden=!this.canLink||(b.dataset.sl==="on")!==L)},
+  async start(){if(this.canLink){try{this.handle=await this.idb("readonly",st=>st.get("file"))||null}catch(e){this.handle=null}}
+    this.ui();if(this.handle)await this.now(false);
+    else this.stat(this.canLink?"Not set up on this computer yet. Use <b>Create sync file</b> on your first device, or <b>Choose sync file</b> to use one you already have.":"On this device: tap <b>Open sync file</b> when you start, and <b>Save sync file</b> when you finish.");
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&this.handle&&this.ok)this.now(false)})}};
+window.SYNC=SYNC;
 
 /* ---- Device data file card (Rules and Settings) ---- */
 function dataTemplate(){const P=()=>({widthMm:null,heightMm:null,depthMm:null,weightKg:null,pxW:null,pxH:null,powerMaxW:null,powerAvgW:null,maxHang:null,maxStack:null});
@@ -1601,6 +1662,16 @@ function tdBuild(){
   const pj=wrapCard("Project");const pf=document.createElement("div");pf.className="form";const pl=$("proj").closest("label");pf.appendChild(pl);
   const info=$("i_venue")?$("i_venue").closest(".form"):null;if(info)[...info.children].forEach(c=>pf.appendChild(c));pj.appendChild(pf);
   const pb=document.querySelector(".projbar");pb.classList.add("inpanel");pj.appendChild(pb);V.dashboard.appendChild(pj);
+  const sy=wrapCard("Sync across devices");sy.id="syncCard";sy.insertAdjacentHTML("beforeend",`<p class="note">Keep one sync file in a cloud folder that all your devices can see (iCloud Drive, OneDrive, Google Drive or Dropbox). It holds every project, and your Encore data file if you tick the box. When two devices change the same project, the newer change wins.</p>
+    <p id="syncStat" aria-live="polite"></p><div class="row" style="gap:8px;flex-wrap:wrap">
+    <button class="btn pri" id="syNow" data-sl="on" hidden>Sync now</button><button class="btn pri" id="syNew" data-sl="off" hidden>Create sync file</button><button class="btn" id="syPick" data-sl="off" hidden>Choose sync file</button>
+    <button class="btn" id="syOpen">Open sync file</button><button class="btn" id="sySave">Save sync file</button><button class="btn" id="syOff" data-sl="on" hidden>Unlink</button>
+    <input type="file" id="syFile" accept=".json,application/json" hidden></div>
+    <div style="display:flex;flex-direction:row;gap:10px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="syData" style="width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0"><label for="syData" style="display:block;font-weight:400;margin:0;flex:1">Include my Encore data file (so a new device gets the ballast table too)</label></div>`);
+  V.dashboard.appendChild(sy);sy.querySelector("#syData").checked=SYNC.inc();sy.querySelector("#syData").onchange=e=>{try{localStorage.setItem("td-sync-incdata",e.target.checked?"1":"0")}catch(x){}SYNC.changed()};
+  sy.querySelector("#syNow").onclick=()=>SYNC.now(true);sy.querySelector("#syNew").onclick=()=>SYNC.link(true);sy.querySelector("#syPick").onclick=()=>SYNC.link(false);sy.querySelector("#syOff").onclick=()=>SYNC.unlink();
+  sy.querySelector("#sySave").onclick=()=>SYNC.saveByHand();sy.querySelector("#syOpen").onclick=()=>sy.querySelector("#syFile").click();
+  sy.querySelector("#syFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)SYNC.open(f);e.target.value=""};
   // 2 wall designer
   put("walls",$("tabs").closest("section"));
   const hero=document.querySelector(".hero");put("walls",hero);
@@ -1688,7 +1759,7 @@ tdBuild();renderDataCard();
 if(!DATA)setTimeout(()=>{const st=$("tdStat");if(st){st.className="ttag t-crit";st.textContent="Data file not loaded"}},0);
 {const th=()=>document.documentElement.style.setProperty('--toph',$('tdTop').offsetHeight+'px');th();addEventListener('resize',th);new ResizeObserver(th).observe($('tdTop'))}
 {const _all=all;all=function(){_all();try{tdTop();tdAside();if(TD.view==="dashboard")tdDash()}catch(e){console.error(e)}}}
-renderRules();renderShipSpecs();all();PRJ.renderSel();PRJ.sync();
+renderRules();renderShipSpecs();all();PRJ.renderSel();PRJ.sync();SYNC.start();
 {let v=location.hash.slice(1);try{v=v||localStorage.getItem("td-led-view")||"dashboard"}catch(e){}tdSet(v)}
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&location.hostname!=="127.0.0.1"&&location.hostname!=="localhost")window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
