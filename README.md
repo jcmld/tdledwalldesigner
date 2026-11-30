@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.12** (shown in the app header).
+Current version: **2.13** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -36,6 +36,14 @@ This repository is public, so **Encore SOP values, the Encore ballast table and 
 official spec sheet are not built in**. Load your private data file in **Rules and Settings > Device data file**.
 It stays on that device and is never uploaded. Until it is loaded, ballast, most weights, rigging, shipping and the
 Encore SOP checks show as **missing** – the app never guesses a value.
+
+## Media Content Creation Guide
+
+The guide uses the clean light layout: title page with a screen index, a **Main Screens** overview page, a
+**Delay And Other Screens** overview page, one specification page per screen, export configuration and helpful tips.
+On the **Content Guide** step, **Screen order and type** lets you move screens up or down (this sets their order
+everywhere in the guide) and mark each one as a **Main screen** or a **Delay / other screen**. Screens with names like
+Delay, Prompter, Confidence or DSM are marked as delay / other automatically.
 
 ## Install it as an app
 
