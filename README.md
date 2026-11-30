@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.14** (shown in the app header).
+Current version: **2.15** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -37,7 +37,7 @@ official spec sheet are not built in**. Load your private data file in **Rules a
 It stays on that device and is never uploaded. Until it is loaded, ballast, most weights, rigging, shipping and the
 Encore SOP checks show as **missing** – the app never guesses a value.
 
-## Media Content Creation Guide
+## LED Media Content Creation Guide
 
 The guide uses the clean light layout: title page with a screen index, a **Main Screens** overview page, a
 **Delay And Other Screens** overview page, one specification page per screen, export configuration and helpful tips.
