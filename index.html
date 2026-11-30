@@ -408,7 +408,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.10";
+const APP_VERSION="2.11";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1293,57 +1293,96 @@ function cgInfo(){S.cg=S.cg||{};const d={format:"QuickTime",codec:"ProRes 422",a
 const cgName=w=>w.cgName||w.name||"LED Wall";
 const canvasOf=(w,k)=>[n(w.cgW)||k.pxw,n(w.cgH)||k.pxh];
 function cgWalls(){return S.walls.filter(w=>calc(w).px&&!w.cgOff)}
-function cgChrome(P,pg,tot,title,sub){P.rect(0,0,GW,5,{fill:NAVY});P.rect(0,5,110,3,{fill:RED});
-  P.text(40,50,title,{s:21,f:"cb"});if(sub)P.text(40,68,sub,{s:10,fill:MUTE});
-  P.text(GW-40,GH-20,"John Morgan",{s:11,f:"cb",fill:NAVY,align:"r"});P.text(40,GH-20,`${S.proj||""}  |  Media Content Creation Guide  |  ${pg} of ${tot}`,{s:7.2,fill:MUTE});P.line(40,GH-36,GW-40,GH-36,{stroke:HAIR,lw:0.6})}
 function person(P,x,yb,h,col="#fff"){const hr=h*0.07;P.circ(x,yb-h+hr,hr,{fill:col});P.path(rr(x-h*0.12,yb-h+2.25*hr,h*0.24,h*0.4,h*0.07),{fill:col});P.rect(x-h*0.095,yb-h*0.5,h*0.08,h*0.5,{fill:col});P.rect(x+h*0.015,yb-h*0.5,h*0.08,h*0.5,{fill:col})}
 function ftIn2(m){const t=m*39.3701,f=Math.floor(t/12+1e-9),i=t-f*12;return `${f}' ${i.toFixed(2)}"`}
-function cgCover(P,pg,tot,walls){const I=info();
-  for(let r=0;r<9;r++)for(let c=0;c<11;c++){const v=(r*7+c*13)%11;if(c<r*0.6+2||v<3)continue;const cols=[NAVY,RED,"#ee6a1d","#0a95cf","#5b2fd6","#1e9a4b",SCR];P.rect(560+c*36,r*36+18,32,32,{fill:cols[(r+c*2)%cols.length]})}
-  P.rect(0,0,GW,5,{fill:NAVY});
-  P.text(60,280,"Media Content",{s:44,f:"cb"});P.text(60,326,"Creation Guide",{s:44,f:"cb"});P.rect(60,344,70,4,{fill:RED});
-  P.text(60,376,S.proj||"",{s:15,f:"m"});P.text(60,396,I.venue||"",{s:11,fill:MUTE});
-  P.text(60,438,`${walls.length} screen${walls.length===1?"":"s"}  |  Issued ${I.date||today()}`,{s:9.5,fill:MUTE});P.text(60,454,"Prepared by John Morgan, Senior Technical Director",{s:9.5,fill:MUTE});
-  P.text(GW-40,GH-24,"John Morgan",{s:16,f:"cb",fill:NAVY,align:"r"})}
-function cgWall(P,pg,tot,w){const k=calc(w),[cw,ch]=canvasOf(w,k),ar=cw/ch,wFt=k.wm*3.28084,hFt=k.led*3.28084;
-  cgChrome(P,pg,tot,"Screen Size, Aspect Ratio, And Pixel Dimensions",cgName(w)+(n(w.qty)>1?`  (x${n(w.qty)}, same content spec)`:""));
-  const facts=[["Screen size",`${ftIn2(k.wm)} x ${ftIn2(k.led)}`],["Metric",`${k.wm.toFixed(2)} x ${k.led.toFixed(2)} m`],["Aspect ratio",`${ar.toFixed(2)} : 1`],["Screen resolution",`${cw} x ${ch}`],["Frame rate",`${n(w.fps)||60} fps`]];
-  let fx=40;facts.forEach(([a,b])=>{P.text(fx,98,a,{s:7.4,f:"cm",fill:MUTE});P.text(fx,116,b,{s:12.5,f:"cb"});fx+=Math.max(tw(b,12.5,"cb"),tw(a,7.4,"cm"))+30});
-  if(n(w.cgW)||n(w.cgH))P.text(40,134,`Content canvas set for this show. Native LED pixels: ${k.pxw} x ${k.pxh}.`,{s:7.6,fill:MUTE});
-  const AX=90,AW=780,AY=170,AH=270,u=Math.min(AW/wFt,AH/hFt),rw=wFt*u,rh=hFt*u,rx=AX+(AW-rw)/2,ry=AY+(AH-rh)/2+10;
-  P.rect(rx,ry,rw,rh,{fill:SCR});
-  const oL=n(w.ovL),oR=n(w.ovR),pxu=rw/cw;
-  if(oL){P.rect(rx,ry,oL*pxu,rh,{fill:OVL,stroke:RED,lw:1.4});P.text(rx+oL*pxu/2,ry+rh+16,`${fmt(oL)} pixels*`,{s:8.5,f:"m",align:"c"})}
-  if(oR){P.rect(rx+rw-oR*pxu,ry,oR*pxu,rh,{fill:OVL,stroke:RED,lw:1.4});P.text(rx+rw-oR*pxu/2,ry+rh+16,`${fmt(oR)} pixels*`,{s:8.5,f:"m",align:"c"})}
-  const ts=Math.min(22,Math.max(10,rh*0.16));P.text(rx+rw/2,ry+rh/2+ts*0.2,cgName(w),{s:ts,f:"m",fill:"#fff",align:"c"});P.text(rx+rw/2,ry+rh/2+ts*0.2+ts*0.75,`${cw} x ${ch}`,{s:Math.max(7,ts*0.45),fill:"#e4ebfb",align:"c"});
-  const ph=6/Math.max(hFt,0.1)*rh;if(ph>8)person(P,rx+rw-Math.max(22,rw*0.06)-(oR?oR*pxu:0),ry+rh,Math.min(ph,rh*0.98));
-  P.line(rx,ry-14,rx+rw,ry-14,{stroke:RED,lw:1});arrowHead(P,rx,ry-14,"l",RED,3);arrowHead(P,rx+rw,ry-14,"r",RED,3);P.text(rx+rw/2,ry-20,ftIn2(k.wm),{s:9.5,f:"m",align:"c"});
-  P.line(rx-14,ry,rx-14,ry+rh,{stroke:RED,lw:1});arrowHead(P,rx-14,ry,"u",RED,3);arrowHead(P,rx-14,ry+rh,"d",RED,3);P.text(rx-20,ry+rh/2+3,ftIn2(k.led),{s:9.5,f:"m",align:"r"});
-  if(oL||oR)P.para(GW/2-220,GH-62,"*Red boxes mark overlap with neighboring screens. Keep text and important graphics out of these areas.",440,{s:8.2,align:"c",lh:10})}
-function cgAll(P,pg,tot,walls){cgChrome(P,pg,tot,"All Screens","Relative sizes, left to right as listed in the calculator");
-  const ks=walls.map(w=>({w,k:calc(w)})),gap=24,tot2=ks.reduce((a,x)=>a+x.k.wm,0),maxH=Math.max(...ks.map(x=>x.k.led)),u=Math.min((GW-130-gap*(ks.length-1))/tot2,230/maxH);let x=90+((GW-130)-(tot2*u+gap*(ks.length-1)))/2;const yb=380;
-  ks.forEach(({w,k})=>{const [cw,ch]=canvasOf(w,k),rw=k.wm*u,rh=k.led*u;P.rect(x,yb-rh,rw,rh,{fill:SCR});const ts=Math.max(6.5,Math.min(13,rh*0.14,rw/Math.max(6,cgName(w).length)*1.6));
-    P.text(x+rw/2,yb-rh/2+2,cgName(w),{s:ts,f:"m",fill:"#fff",align:"c"});P.text(x+rw/2,yb-rh/2+2+ts,`${cw} x ${ch}`,{s:Math.max(5.5,ts*0.6),fill:"#e4ebfb",align:"c"});
-    const oL=n(w.ovL),oR=n(w.ovR);if(oL){P.rect(x,yb-rh,oL/cw*rw,rh,{stroke:RED,lw:1})}if(oR){P.rect(x+rw-oR/cw*rw,yb-rh,oR/cw*rw,rh,{stroke:RED,lw:1})}
-    P.text(x+rw/2,yb+16,`${ftIn2(k.wm)} x ${ftIn2(k.led)}`,{s:7.6,align:"c",fill:MUTE});if(n(w.qty)>1)P.text(x+rw/2,yb+28,`x${n(w.qty)} screens`,{s:7.6,f:"m",align:"c"});x+=rw+gap});
-  person(P,58,yb,6*0.3048*u,MUTE);P.text(58,yb+16,"6 ft",{s:7,fill:MUTE,align:"c"});P.line(30,yb,GW-30,yb,{stroke:LINE,lw:0.6})}
-function cgExport(P,pg,tot,walls){const C=cgInfo();cgChrome(P,pg,tot,"Export Configuration","Deliver one file per screen at its full canvas");
-  const per=Math.min(4,walls.length),cw2=(GW-80)/Math.max(per,1);
-  walls.forEach((w,i)=>{const k=calc(w),[cw,ch]=canvasOf(w,k),x=40+i*cw2;let y=104;P.text(x,y,cgName(w),{s:12,f:"cb"});P.line(x,y+4,x+tw(cgName(w),12,"cb"),y+4,{stroke:INK,lw:0.8});y+=22;
-    P.text(x,y,"Canvas size",{s:7.4,f:"cm",fill:MUTE});P.text(x,y+15,`${cw} x ${ch}`,{s:13,f:"cb"});y+=34;
-    for(const [a,b] of [["Format",C.format],["Codec",C.codec],["Resolution",`${cw} x ${ch}`],["Frame rate",`${C.fps||n(w.fps)||60} fps`],["Audio",C.audio],["Bit depth",C.bit],["Color space",C.color]]){P.text(x,y,a,{s:7.4,fill:MUTE});P.text(x+cw2-26,y,b,{s:8.6,f:"m",align:"r"});P.line(x,y+5,x+cw2-26,y+5,{stroke:HAIR,lw:0.5});y+=17}});
-  let y=330;P.rect(40,y-14,GW-80,62,{fill:SOFT});y=P.para(54,y+2,C.extra,GW-108,{s:9,lh:12});P.para(54,y+4,C.stills,GW-108,{s:9,f:"m",lh:12})}
-function cgTips(P,pg,tot){cgChrome(P,pg,tot,"Helpful Tips To Remember","");
+/* ---- Content guide look: dark show-style pages, gold accents, LED screens drawn with their real panel grid ---- */
+const CG={bg:"#0a0f1c",card:"#131a2b",card2:"#19223a",line:"#27314d",gold:"#e3ab3f",gold2:"#f6d58c",txt:"#ffffff",sub:"#a3aec6",dim:"#6e7a97",s1:"#2563eb",s2:"#7c3aed",s3:"#0ea5e9"};
+const cgMix=(a,b,t)=>{const A=hex2(a),B=hex2(b),h=v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,"0");return"#"+[0,1,2].map(i=>h(A[i]+(B[i]-A[i])*t)).join("")};
+function cgGrad(P,x,y,w,h,c1,c2,dir="h",n=60){for(let i=0;i<n;i++){const t=i/(n-1),c=cgMix(c1,c2,t);if(dir==="h")P.rect(x+w*i/n,y,w/n+0.6,h,{fill:c});else P.rect(x,y+h*i/n,w,h/n+0.6,{fill:c})}}
+function cgFit(str,max,maxW,f){const w1=tw(str,1,f)||1;return Math.min(max,maxW/w1)}
+function cgCard(P,x,y,w,h,fill=CG.card,r=8){P.path(rr(x,y,w,h,Math.min(r,h/2,w/2)),{fill})}
+function cgPill(P,cx,y,str,s,fill,col){const w=tw(str,s,"m")+s*1.6,h=s*1.9;P.path(rr(cx-w/2,y,w,h,h/2),{fill});P.text(cx,y+h/2+s*0.36,str,{s,f:"m",fill:col,align:"c"});return h}
+/* an LED screen: soft glow, colour gradient, real panel seams, optional overlap areas */
+function cgScreen(P,w,k,x,y,rw,rh,glow=true){
+  if(glow)for(let g=4;g>=1;g--){const pad=g*Math.max(3,Math.min(rw,rh)*0.018);P.path(rr(x-pad,y-pad,rw+2*pad,rh+2*pad,pad+2),{fill:cgMix(CG.bg,CG.s1,0.07*(5-g))})}
+  cgGrad(P,x,y,rw,rh,CG.s1,CG.s2,"h",Math.max(24,Math.min(90,Math.round(rw/6))));
+  const T=TT(w),cols=k.c||0,mw=k.wm||1,mh=k.led||1,seam=cgMix(CG.s1,"#ffffff",0.28),lw=Math.max(0.25,Math.min(0.7,rw/900));
+  if(cols>1&&rw/cols>3.5)for(let i=1;i<cols;i++){const xx=x+rw*i/cols;P.line(xx,y,xx,y+rh,{stroke:seam,lw})}
+  const rows=[];const fullH=T.h||0.5,half=T.half?(k.e||0):0,fly=w.sup==="fly";if(fly)for(let i=0;i<half;i++)rows.push(0.5);for(let i=0;i<(k.d||0);i++)rows.push(fullH);if(!fly)for(let i=0;i<half;i++)rows.unshift(0.5);
+  let acc=0;const tot=rows.reduce((a,b)=>a+b,0)||mh;if(rows.length>1&&rh/rows.length>3.5)for(let i=0;i<rows.length-1;i++){acc+=rows[i];const yy=y+rh*acc/tot;P.line(x,yy,x+rw,yy,{stroke:seam,lw})}
+  P.rect(x,y,rw,rh,{stroke:cgMix(CG.s1,"#ffffff",0.45),lw:0.8})}
+function cgPerson(P,x,yb,h,col){person(P,x,yb,h,col)}
+function cgDim(P,x1,y1,x2,y2,label,side){const col=CG.gold,t=4;P.line(x1,y1,x2,y2,{stroke:col,lw:1.1});
+  if(y1===y2){P.line(x1,y1-t,x1,y1+t,{stroke:col,lw:1.1});P.line(x2,y2-t,x2,y2+t,{stroke:col,lw:1.1});arrowHead(P,x1,y1,"l",col,3);arrowHead(P,x2,y2,"r",col,3);
+    const s=11,wd=tw(label,s,"cb")+14;P.rect((x1+x2)/2-wd/2,y1-8,wd,16,{fill:CG.bg});P.text((x1+x2)/2,y1+4,label,{s,f:"cb",fill:CG.txt,align:"c"})}
+  else{P.line(x1-t,y1,x1+t,y1,{stroke:col,lw:1.1});P.line(x2-t,y2,x2+t,y2,{stroke:col,lw:1.1});arrowHead(P,x1,y1,"u",col,3);arrowHead(P,x2,y2,"d",col,3);
+    P.text(x1-10,(y1+y2)/2+4,label,{s:11,f:"cb",fill:CG.txt,align:"r"})}}
+function cgChrome(P,pg,tot,title,sub){P.rect(0,0,GW,GH,{fill:CG.bg});
+  for(let r=0;r<4;r++)for(let c=0;c<14;c++){if((r*5+c*3)%4===0||c<r*2)continue;P.rect(GW-40-(c+1)*13,22+r*13,10,10,{fill:cgMix(CG.bg,c%3?CG.s1:CG.s2,0.05+0.11*(1-c/14)*(1-r/5))})}
+  P.rect(40,30,26,3,{fill:CG.gold});P.text(74,34.5,"MEDIA CONTENT CREATION GUIDE",{s:7.2,f:"cm",fill:CG.gold});
+  P.text(40,68,title,{s:26,f:"cb",fill:CG.txt});if(sub)P.text(40,86,sub,{s:11,f:"m",fill:CG.sub});
+  P.line(40,GH-34,GW-40,GH-34,{stroke:CG.line,lw:0.6});
+  P.text(40,GH-18,`${S.proj||""}${S.proj?"   |   ":""}Prepared by John Morgan, Senior Technical Director`,{s:7.6,fill:CG.dim});
+  const pgs=`${String(pg).padStart(2,"0")} / ${String(tot).padStart(2,"0")}`;P.text(GW-40,GH-17,pgs,{s:10,f:"cb",fill:CG.gold,align:"r"});P.text(GW-40-tw(pgs,10,"cb")-14,GH-17,"John Morgan",{s:10,f:"cb",fill:CG.txt,align:"r"})}
+function cgCover(P,pg,tot,walls){const I=info();P.rect(0,0,GW,GH,{fill:CG.bg});
+  const cs=[CG.s3,CG.s1,CG.s2,CG.gold];
+  for(let r=0;r<16;r++)for(let c=0;c<17;c++){const x=470+c*29,y=10+r*29,d=(c-r*0.55)/17;if(d<0.05)continue;const v=(r*7+c*13)%9;if(v<2&&d<0.5)continue;
+    const t=Math.min(1,d*1.25),base=cs[(r+c)%3],col=v===4&&d>0.45?CG.gold:base;P.path(rr(x,y,24,24,3),{fill:cgMix(CG.bg,col,0.10+0.80*t*(0.55+0.45*((v%3)/2)))})}
+  cgGrad(P,0,0,GW,4,CG.gold,CG.gold2,"h",40);
+  P.rect(60,150,26,3,{fill:CG.gold});P.text(94,154.5,"LED CONTENT SPECIFICATIONS",{s:8.5,f:"cm",fill:CG.gold});
+  P.text(60,226,"Media Content",{s:60,f:"cb",fill:CG.txt});P.text(60,290,"Creation Guide",{s:60,f:"cb",fill:CG.gold});
+  const pj=S.proj||"";if(pj)P.text(60,336,pj,{s:cgFit(pj,24,380,"m"),f:"m",fill:CG.txt});if(I.venue)P.text(60,358,I.venue,{s:12,fill:CG.sub});
+  const px=walls.reduce((a,w)=>{const k=calc(w),[cw,ch]=canvasOf(w,k);return a+cw*ch},0);
+  const chips=[`${walls.length} screen${walls.length===1?"":"s"}`,`${(px/1e6).toFixed(px>=1e7?0:1)}M pixels`,`Issued ${I.date||today()}`];let cx=60;
+  for(const c of chips){const s=9.5,wd=tw(c,s,"m")+22;P.path(rr(cx,392,wd,24,12),{fill:CG.card2});P.text(cx+wd/2,407.5,c,{s,f:"m",fill:CG.txt,align:"c"});cx+=wd+8}
+  P.line(60,GH-62,420,GH-62,{stroke:CG.line,lw:0.6});P.text(60,GH-42,"Prepared by",{s:8,fill:CG.dim});P.text(60,GH-26,"John Morgan, Senior Technical Director",{s:12,f:"m",fill:CG.txt})}
+function cgWall(P,pg,tot,w){const k=calc(w),[cw,ch]=canvasOf(w,k),ar=cw/ch,wFt=k.wm*3.28084,hFt=k.led*3.28084,nm=cgName(w);
+  cgChrome(P,pg,tot,"Screen Size, Aspect Ratio, And Pixel Dimensions",nm+(n(w.qty)>1?`  (x${n(w.qty)}, same content spec)`:""));
+  const facts=[["Screen size",`${ftIn2(k.wm)} x ${ftIn2(k.led)}`],["Metric",`${k.wm.toFixed(2)} x ${k.led.toFixed(2)} m`],["Aspect ratio",`${ar.toFixed(2)} : 1`],["Resolution",`${cw} x ${ch}`],["Frame rate",`${n(w.fps)||60} fps`]];
+  const fw=(GW-80-4*10)/5;facts.forEach(([a,b],i)=>{const x=40+i*(fw+10);cgCard(P,x,104,fw,56);P.rect(x,104,3,56,{fill:i===3?CG.gold:CG.s1});P.text(x+14,122,a.toUpperCase(),{s:7,f:"cm",fill:CG.gold});P.text(x+14,147,b,{s:cgFit(b,17,fw-24,"cb"),f:"cb",fill:CG.txt})});
+  if(n(w.cgW)||n(w.cgH))P.text(40,176,`Content canvas set for this show. Native LED pixels: ${k.pxw} x ${k.pxh}.`,{s:8,fill:CG.sub});
+  const AX=110,AW=740,AY=208,AH=GH-AY-92,u=Math.min(AW/wFt,AH/hFt),rw=wFt*u,rh=hFt*u,rx=AX+(AW-rw)/2,ry=AY+(AH-rh)/2+6;
+  cgScreen(P,w,k,rx,ry,rw,rh);
+  const oL=n(w.ovL),oR=n(w.ovR),pxu=rw/cw,ov=cgMix(CG.s2,"#e1251b",0.45);
+  if(oL){P.rect(rx,ry,oL*pxu,rh,{fill:ov,stroke:"#ff4d42",lw:1.4});P.text(rx+oL*pxu/2,ry+rh+16,`${fmt(oL)} px overlap*`,{s:8.5,f:"m",fill:CG.txt,align:"c"})}
+  if(oR){P.rect(rx+rw-oR*pxu,ry,oR*pxu,rh,{fill:ov,stroke:"#ff4d42",lw:1.4});P.text(rx+rw-oR*pxu/2,ry+rh+16,`${fmt(oR)} px overlap*`,{s:8.5,f:"m",fill:CG.txt,align:"c"})}
+  const ts=Math.max(12,Math.min(cgFit(nm,56,rw*0.72,"cb"),rh*0.36)),sub=`${cw} x ${ch} px`,ss=Math.max(7,Math.min(12,ts*0.24));
+  const blockH=ts*0.78+8+ss*1.9,ty=ry+rh/2-blockH/2+ts*0.74;P.text(rx+rw/2,ty,nm,{s:ts,f:"cb",fill:"#ffffff",align:"c"});
+  cgPill(P,rx+rw/2,ty+8,sub,ss,cgMix(CG.s1,CG.bg,0.55),"#e8eeff");
+  const ph=6/Math.max(hFt,0.1)*rh;if(ph>10){const px_=rx+rw-Math.max(22,rw*0.05)-(oR?oR*pxu:0);cgPerson(P,px_,ry+rh,Math.min(ph,rh*0.96),"#e9efff");P.text(px_,ry+rh+14,"6 ft person",{s:7,fill:CG.sub,align:"c"})}
+  cgDim(P,rx,ry-22,rx+rw,ry-22,ftIn2(k.wm));cgDim(P,rx-22,ry,rx-22,ry+rh,ftIn2(k.led));
+  if(oL||oR)P.para(GW/2-230,GH-52,"*Red areas overlap neighboring screens. Keep text and important graphics out of them.",460,{s:8.4,align:"c",lh:10,fill:CG.sub})}
+function cgAll(P,pg,tot,walls){cgChrome(P,pg,tot,"All Screens","Relative sizes, left to right as listed in the Wall Designer");
+  const ks=walls.map(w=>({w,k:calc(w)})),gap=26,tot2=ks.reduce((a,x)=>a+x.k.wm,0),maxH=Math.max(...ks.map(x=>x.k.led)),u=Math.min((GW-150-gap*(ks.length-1))/tot2,250/maxH);let x=100+((GW-150)-(tot2*u+gap*(ks.length-1)))/2;const yb=Math.round((112+GH-110)/2+maxH*u/2);
+  cgGrad(P,40,yb,(GW-80)/2,1.2,CG.bg,CG.gold,"h",30);cgGrad(P,GW/2,yb,(GW-80)/2,1.2,CG.gold,CG.bg,"h",30);
+  ks.forEach(({w,k})=>{const [cw,ch]=canvasOf(w,k),rw=k.wm*u,rh=k.led*u,nm=cgName(w);cgScreen(P,w,k,x,yb-rh,rw,rh,false);
+    const ts=Math.max(7,Math.min(cgFit(nm,26,rw*0.82,"cb"),rh*0.34)),ss=Math.max(5.5,Math.min(9,ts*0.36));
+    P.text(x+rw/2,yb-rh/2+ts*0.3,nm,{s:ts,f:"cb",fill:"#fff",align:"c"});if(rh>ts*2.2)P.text(x+rw/2,yb-rh/2+ts*0.3+ss*1.7,`${cw} x ${ch}`,{s:ss,f:"m",fill:"#e4ebfb",align:"c"});
+    const oL=n(w.ovL),oR=n(w.ovR);if(oL)P.rect(x,yb-rh,oL/cw*rw,rh,{stroke:"#ff4d42",lw:1});if(oR)P.rect(x+rw-oR/cw*rw,yb-rh,oR/cw*rw,rh,{stroke:"#ff4d42",lw:1});
+    const lab=`${ftIn2(k.wm)} x ${ftIn2(k.led)}`;P.text(x+rw/2,yb+18,nm,{s:Math.max(7,Math.min(10,cgFit(nm,10,rw+gap-4,"cb"))),f:"cb",fill:CG.txt,align:"c"});P.text(x+rw/2,yb+31,lab,{s:Math.max(6,Math.min(8,cgFit(lab,8,rw+gap-4,"r"))),fill:CG.sub,align:"c"});
+    if(n(w.qty)>1)P.text(x+rw/2,yb+43,`x${n(w.qty)} screens`,{s:7.6,f:"m",fill:CG.gold,align:"c"});x+=rw+gap});
+  cgPerson(P,64,yb,6*0.3048*u,CG.sub);P.text(64,yb+18,"6 ft",{s:7.5,fill:CG.sub,align:"c"})}
+function cgExport(P,pg,tot,walls){const C=cgInfo();cgChrome(P,pg,tot,"Export Configuration","Deliver one file per screen at its full canvas size");
+  const per=Math.max(1,Math.min(4,walls.length)),g=12,cw2=(GW-80-g*(per-1))/per;
+  walls.forEach((w,i)=>{const k=calc(w),[cw,ch]=canvasOf(w,k),x=40+i*(cw2+g),nm=cgName(w);cgCard(P,x,104,cw2,236);
+    cgGrad(P,x,104,cw2,4,CG.s1,CG.s2,"h",30);let y=134;P.text(x+16,y,nm,{s:cgFit(nm,17,cw2-32,"cb"),f:"cb",fill:CG.txt});y+=24;
+    P.text(x+16,y,"CANVAS SIZE",{s:7,f:"cm",fill:CG.gold});P.text(x+16,y+22,`${cw} x ${ch}`,{s:cgFit(`${cw} x ${ch}`,22,cw2-32,"cb"),f:"cb",fill:CG.txt});y+=40;
+    for(const [a,b] of [["Format",C.format],["Codec",C.codec],["Frame rate",`${C.fps||n(w.fps)||60} fps`],["Audio",C.audio],["Bit depth",C.bit],["Color space",C.color]]){P.line(x+16,y-10,x+cw2-16,y-10,{stroke:CG.line,lw:0.5});P.text(x+16,y+2,a,{s:8,fill:CG.sub});P.text(x+cw2-16,y+2,String(b||""),{s:cgFit(String(b||""),9.5,cw2*0.55,"m"),f:"m",fill:CG.txt,align:"r"});y+=21}});
+  const nl=wrapT(C.extra,10,"r",GW-130).length+wrapT(C.stills,10,"m",GW-130).length,bh=Math.min(GH-356-50,52+nl*14),y0=356+Math.max(0,(GH-356-50-bh)/2);cgCard(P,40,y0,GW-80,bh,CG.card2);P.rect(40,y0,4,bh,{fill:CG.gold});
+  P.text(58,y0+22,"ALSO PLEASE PROVIDE",{s:7.2,f:"cm",fill:CG.gold});let y=P.para(58,y0+40,C.extra,GW-130,{s:10,lh:14,fill:CG.txt});P.para(58,y+6,C.stills,GW-130,{s:10,f:"m",lh:14,fill:CG.gold2})}
+function cgTips(P,pg,tot){cgChrome(P,pg,tot,"Helpful Tips To Remember","Small things that make content look its best on the LED walls");
   const tips=[["font","Fonts","Include any special or proprietary font files when sending content. If you're unsure, send the font file just in case."],
    ["video","Video In Presentations","Send video files separately from the PowerPoint. Embedded video does not always play properly in show. Leave a placeholder slide with the video's file name, and name each file to match its presentation."],
    ["size","Font Size","Stand about 10 ft from your screen and try to read the text. This simulates what attendees will see in the room."],
    ["contrast","Contrast","Light fonts on a light background are very hard to read. Contrast is key, and the 10-foot rule helps here too."]];
-  tips.forEach(([ic,t,b],i)=>{const x=40+(i%2)*450,y=112+Math.floor(i/2)*190,cx=x+42,cy=y+42;P.circ(cx,cy,40,{fill:"#fde4da"});const o="#e8693b";
-    if(ic==="font"){P.text(cx,cy+9,"Aa",{s:26,f:"cb",fill:o,align:"c"})}
-    if(ic==="video"){P.path(rr(cx-17,cy-12,34,24,4),{fill:o});P.path(`M${cx-5} ${cy-7} L${cx+8} ${cy} L${cx-5} ${cy+7} Z`,{fill:"#fde4da"})}
-    if(ic==="size"){P.text(cx,cy+7,"10'",{s:22,f:"cb",fill:o,align:"c"});P.line(cx-20,cy+14,cx+20,cy+14,{stroke:o,lw:2})}
-    if(ic==="contrast"){P.circ(cx,cy,17,{fill:"#fff",stroke:o,lw:2.4});P.path(`M${cx} ${cy-17} A17 17 0 0 1 ${cx} ${cy+17} Z`,{fill:o})}
-    P.text(x+100,y+24,t,{s:15,f:"cb"});P.para(x+100,y+44,b,320,{s:10.6,lh:14,fill:"#33373d"})})}
+  const cw=(GW-80-14)/2,chh=(GH-104-58-14)/2;
+  tips.forEach(([ic,t,b],i)=>{const x=40+(i%2)*(cw+14),y=104+Math.floor(i/2)*(chh+14),cx=x+52,cy=y+chh/2,o=CG.gold,bgc=cgMix(CG.card,CG.gold,0.14);cgCard(P,x,y,cw,chh);
+    P.circ(cx,cy,32,{fill:bgc});P.circ(cx,cy,32,{stroke:cgMix(CG.card,CG.gold,0.5),lw:1});
+    if(ic==="font")P.text(cx,cy+8,"Aa",{s:24,f:"cb",fill:o,align:"c"});
+    if(ic==="video"){P.path(rr(cx-16,cy-11,32,22,4),{fill:o});P.path(`M${cx-5} ${cy-6} L${cx+7} ${cy} L${cx-5} ${cy+6} Z`,{fill:bgc})}
+    if(ic==="size"){P.text(cx,cy+6,"10'",{s:20,f:"cb",fill:o,align:"c"});P.line(cx-18,cy+12,cx+18,cy+12,{stroke:o,lw:2})}
+    if(ic==="contrast"){P.circ(cx,cy,15,{fill:"#ffffff",stroke:o,lw:2.2});P.path(`M${cx} ${cy-15} A15 15 0 0 1 ${cx} ${cy+15} Z`,{fill:o})}
+    const tx=x+102,lines=wrapT(b,10.5,"r",cw-120).length,bh=24+lines*14.5,ty=cy-bh/2+12;P.text(tx,ty,t,{s:16,f:"cb",fill:CG.txt});P.para(tx,ty+22,b,cw-120,{s:10.5,lh:14.5,fill:CG.sub})})}
 function cgPages(){const walls=cgWalls(),L=[];if(!walls.length)return L;const tot=walls.length+4;let p=1;
   const add=f=>{const P=mk();f(P,p++,tot);L.push(P.D)};add((P)=>cgCover(P,1,tot,walls));walls.forEach(w=>add((P,pg)=>cgWall(P,pg,tot,w)));add((P,pg)=>cgAll(P,pg,tot,walls));
   for(let i=0;i<walls.length;i+=4){const chunk=walls.slice(i,i+4);if(i===0)add((P,pg)=>cgExport(P,pg,tot,chunk));else{const P=mk();cgExport(P,p,tot,chunk);L.push(P.D)}}add((P,pg)=>cgTips(P,pg,tot));return L}

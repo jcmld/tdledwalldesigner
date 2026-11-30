@@ -1,6 +1,6 @@
 // TD LED Wall Designer service worker.
 // VERSION must always match APP_VERSION in index.html.
-const VERSION = '2.10';
+const VERSION = '2.11';
 const CACHE = 'tdledwalldesigner-' + VERSION;
 const PAGE_TIMEOUT_MS = 3000;
 
