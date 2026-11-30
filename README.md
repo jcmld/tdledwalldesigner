@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.05** (shown in the app header).
+Current version: **2.06** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -64,6 +64,10 @@ iCloud Drive, OneDrive, Google Drive or Dropbox. The **Sync across devices** box
 - **iPhone, iPad, Android (and Safari/Firefox):** tap **Open sync file** when you start and pick the file from the
   cloud folder. When you finish, tap **Save sync file**, save it to the **same folder** and choose **Replace**.
 - When two devices change the same project, the **newer change wins**. Deleted projects are deleted everywhere.
+- On a laptop, if the top bar shows **Reconnect sync file**, click it and allow it – until you do, changes are not
+  going to the sync file. On iPhone/iPad the **Sync file** button in the top bar takes you to the sync box.
+- On iPad/iPhone with iCloud Drive, make sure the file has finished downloading in the Files app (no cloud icon
+  next to it) before you open it, so you get the newest copy.
 - Tick **Include my Encore data file** so a new device gets the ballast table and SOP values with your projects.
   The sync file is then private – keep it in your own cloud folder, never on GitHub.
 
