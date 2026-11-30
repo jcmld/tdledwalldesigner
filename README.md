@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.07** (shown in the app header).
+Current version: **2.08** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -25,7 +25,7 @@ The app is laid out in numbered steps (the list on the left; on a phone, tap ☰
 7. **Content Guide** – a media content creation guide PDF for the content teams.
 8. **Equipment List** – pull list for all walls with spares and ERF quantities.
 9. **Shipping and Truck** – packages, weight, cube and truck space.
-10. **Drawings and Outputs** – 11 x 17 PDF drawing set, Excel equipment list, content guide and every Screen Builder export.
+10. **Drawings and Outputs** – 11 x 17 PDF drawing set, Excel equipment list (a count column for each wall plus the totals), content guide and every Screen Builder export.
 11. **Rules and Settings** – the device data file and the rules used by the calculations.
 
 The panel on the right shows the selected wall's key numbers and its SOP checks.

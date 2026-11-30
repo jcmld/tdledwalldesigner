@@ -408,7 +408,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.07";
+const APP_VERSION="2.08";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -567,11 +567,11 @@ const ITEMS=[
  ["19-pin Socapex to True1 Breakout","brk",0,"6 circuits each"],["LED Wall 19-pin Socapex 2.4k (25'/50'/100')","brk",0,"Length by site"],
  ["Motion Lab 24-Way 208v Distro","dist",0,""],["Access"],["Walls needing a boom lift","boomw",0,"Lift count set by schedule"]];
 
-function totals(){const T={};let walls=0,bal=0,px=0,circ=0,wt=0;
+function totals(){const T={},per=[];let walls=0,bal=0,px=0,circ=0,wt=0;
   for(const w of S.walls){const q=n(w.qty),k=calc(w);walls+=q;bal+=k.bal*q;px+=k.px*q;circ+=k.circ*q;wt+=k.wt*q;
     k.xd=k.xdm+k.xdb;k.hr=k.runs+k.bruns;k.boomw=!k.flown&&k.oh>S.rules.boom?1:0;{const B=bracing31(k);for(const f of[12,10,8,6,5,3,2])k["pipe"+f]=B.rows*B.run.pipes.filter(x=>x===f).length;k.pswv=B.swivels;k.pcpl=B.couplers}
-    for(const it of ITEMS)if(it[1])T[it[1]]=(T[it[1]]||0)+k[it[1]]*q}
-  return{T,walls,bal,px,circ,wt}}
+    const W={};for(const it of ITEMS)if(it[1]){W[it[1]]=(k[it[1]]||0)*q;T[it[1]]=(T[it[1]]||0)+W[it[1]]}per.push({name:w.name||`Wall ${per.length+1}`,T:W})}
+  return{T,walls,bal,px,circ,wt,per}}
 
 function renderPL(){const {T,walls,bal,px,circ,wt}=totals();let h="";
   ITEMS.forEach((it,i)=>{if(it.length===1){h+=`<tr class="cat"><td colspan="7">${it[0]}</td></tr>`;return}
@@ -1485,27 +1485,31 @@ function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
   return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
 const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
 const colL=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
-function equipmentXlsx(){const {T,walls}=totals(),I=info(),today_=today();
+function equipmentXlsx(){const {T,walls,per}=totals(),I=info(),today_=today();
+  /* one count column per wall, then the totals: Need (sum of the walls), Spare %, Order, On ERF, Short / over, Note */
+  const nW=per.length,cN=1+nW,cS=cN+1,cO=cN+2,cE=cN+3,cX=cN+4,cT=cN+5,LC=colL(cT),L=c=>colL(c);
   const rows=[],merges=[];let r=0;
   const cell=(c,v,st,f)=>{const ref=colL(c)+(r+1);if(f)return`<c r="${ref}" s="${st}"><f>${xe(f)}</f>${v===""||v==null?"":`<v>${v}</v>`}</c>`;
     if(v===""||v==null)return st?`<c r="${ref}" s="${st}"/>`:"";return typeof v==="number"?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`};
   const row=(cells,ht)=>{rows.push(`<row r="${r+1}"${ht?` ht="${ht}" customHeight="1"`:""}>${cells.join("")}</row>`);r++};
-  row([cell(0,"LED Equipment List",1)],26);merges.push("A1:G1");
+  row([cell(0,"LED Equipment List",1)],26);merges.push(`A1:${LC}1`);
   const meta=[["Project",S.proj||""],["Venue / room",I.venue||""],["Date",I.date||today_],["Walls",walls],["Prepared by","John Morgan, Senior Technical Director"]];
   for(const[k,v]of meta)row([cell(0,k,9),cell(1,v,10)]);
-  row([cell(0,"Blue cells are inputs: change Spare % or enter the ERF quantity and the order and short/over update.",7)]);merges.push(`A${r}:G${r}`);
-  row([]);const hdr=r+1;row(["Item","Need","Spare %","Order","On ERF","Short / over","Note"].map((h,i)=>cell(i,h,2)),20);
+  row([cell(0,"Wall columns show the count for each wall; Need is the total of all walls. Blue cells are inputs: change Spare % or enter the ERF quantity and the order and short/over update.",7)]);merges.push(`A${r}:${LC}${r}`);
+  row([]);const hdr=r+1;row(["Item",...per.map(p=>p.name),"Need (total)","Spare %","Order","On ERF","Short / over","Note"].map((h,i)=>cell(i,h,2)),32);
   const first=r+1;
-  ITEMS.forEach((it,i)=>{if(it.length===1){row([cell(0,it[0],3),...[1,2,3,4,5,6].map(c=>cell(c,"",3))]);return}
+  ITEMS.forEach((it,i)=>{if(it.length===1){row([cell(0,it[0],3),...Array.from({length:cT},(_,c)=>cell(c+1,"",3))]);return}
     const need=it[1]?T[it[1]]||0:0,sp=Number(S.spare[i]??it[2])||0,ord=Math.max(0,Math.ceil(need*(1+sp/100)-1e-9)),hv=S.have[i],hasHv=!(hv===undefined||hv===""),n_=r+1;
-    row([cell(0,it[0],0),it[1]?cell(1,need,4):cell(1,"Enter",11),cell(2,sp,6),cell(3,it[1]?ord:"",5,`IF(ISNUMBER(B${n_}),ROUNDUP(B${n_}*(1+C${n_}/100),0),"")`),cell(4,hasHv?Number(hv):"",6),
-      cell(5,hasHv?Number(hv)-ord:"",8,`IF(ISNUMBER(E${n_}),E${n_}-D${n_},"")`),cell(6,it[3]||"",7)])});
+    const wc=per.map((p,j)=>{const v=it[1]?p.T[it[1]]||0:"";return cell(1+j,v?v:"",12)});
+    const needF=it[1]&&nW?`SUM(${L(1)}${n_}:${L(nW)}${n_})`:null;
+    row([cell(0,it[0],0),...wc,it[1]?cell(cN,need,4,needF):cell(cN,"Enter",11),cell(cS,sp,6),cell(cO,it[1]?ord:"",5,`IF(ISNUMBER(${L(cN)}${n_}),ROUNDUP(${L(cN)}${n_}*(1+${L(cS)}${n_}/100),0),"")`),cell(cE,hasHv?Number(hv):"",6),
+      cell(cX,hasHv?Number(hv)-ord:"",8,`IF(ISNUMBER(${L(cE)}${n_}),${L(cE)}${n_}-${L(cO)}${n_},"")`),cell(cT,it[3]||"",7)])});
   const last=r;
-  const cols=[46,9,9,9,9,12,60].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+  const cols=[46,...per.map(()=>11),10,9,9,9,12,60].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
 <sheetViews><sheetView workbookViewId="0"><pane ySplit="${hdr}" topLeftCell="A${hdr+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>
-<cols>${cols}</cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A${hdr}:G${last}"/><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells>
+<cols>${cols}</cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A${hdr}:${LC}${last}"/><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join("")}</mergeCells>
 <pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>
 <headerFooter><oddFooter>&amp;L${xe(S.proj||"")}&amp;CPrepared by John Morgan&amp;RPage &amp;P of &amp;N</oddFooter></headerFooter></worksheet>`;
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -1516,12 +1520,12 @@ function equipmentXlsx(){const {T,walls}=totals(),I=info(),today_=today();
 <fill><patternFill patternType="solid"><fgColor rgb="FFE9EBEF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF6CC"/></patternFill></fill></fills>
 <borders count="2"><border/><border><bottom style="thin"><color rgb="FFD3D6DC"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1"/>
-<xf numFmtId="0" fontId="2" fillId="2" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="0" applyFont="1" applyFill="1"/>
+<cellXfs count="13"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="2" borderId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="0" applyFont="1" applyFill="1"/>
 <xf numFmtId="3" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="3" fontId="3" fillId="0" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
 <xf numFmtId="3" fontId="4" fillId="4" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="5" fillId="0" borderId="1" applyFont="1" applyBorder="1"/>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="0" fontId="6" fillId="0" borderId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" applyFont="1"/>
-<xf numFmtId="0" fontId="4" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+<xf numFmtId="0" fontId="4" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const files=[["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
     ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
     ["docProps/core.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xe((S.proj||"LED")+" - Equipment List")}</dc:title><dc:creator>John Morgan</dc:creator></cp:coreProperties>`],
