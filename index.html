@@ -79,7 +79,7 @@ body.bmode #bView iframe{width:100%;height:100%;border:0;display:block;backgroun
 .figs dt{font-size:13px;color:var(--mute)}.figs dd{margin:0;font:700 clamp(26px,4vw,34px)/1.1 "Roboto Condensed",sans-serif;white-space:nowrap}
 .figs dd small{font:500 14px Roboto,sans-serif;color:var(--mute)}
 .figs dd small.mt{display:block;margin-top:2px}
-.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}#wform{align-items:end}#wform .r1{align-self:start}#wform .nrow{grid-column-start:1}
 label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 input,select{font:500 16px Roboto,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -233,21 +233,21 @@ body.bmode main,body.bmode header.top{display:none!important}
     <div class="card">
       <h2>Wall inputs</h2>
       <div class="form" id="wform">
-        <label>Wall name<select id="f_nameSel" aria-label="Wall name"><option>House Left</option><option>Upstage Center</option><option>House Right</option><option>Delay 1</option><option>Delay 2</option><option value="">Custom name...</option></select><input id="f_name" placeholder="Type a custom wall name" style="margin-top:6px"></label>
-        <label>LED tile<select id="f_t"><option value="GP">ROE Graphite GP2.6</option><option value="DM">ROE Diamond DM2.6 (500x500)</option><option value="BP">ROE Black Pearl BP2V2 2.8 (500x500)</option></select></label>
-        <label>Support<select id="f_sup"><option value="gs">Ground supported</option><option value="fly">Flown (truss + motors)</option></select></label>
+        <label class="r1">Wall name<select id="f_nameSel" aria-label="Wall name"><option>House Left</option><option>Upstage Center</option><option>House Right</option><option>Delay 1</option><option>Delay 2</option><option value="">Custom name...</option></select><input id="f_name" placeholder="Type a custom wall name" style="margin-top:6px"></label>
+        <label class="r1">LED tile<select id="f_t"><option value="GP">ROE Graphite GP2.6</option><option value="DM">ROE Diamond DM2.6 (500x500)</option><option value="BP">ROE Black Pearl BP2V2 2.8 (500x500)</option></select></label>
+        <label class="r1">Support<select id="f_sup"><option value="gs">Ground supported</option><option value="fly">Flown (truss + motors)</option></select></label>
         <input id="f_qty" type="hidden" value="1">
-        <label>Enter wall by<select id="f_mode"><option value="tiles">Panel count</option><option value="dims">Dimensions</option></select></label>
-        <label class="dm">Units<select id="f_du"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
+        <label class="r1">Enter wall by<select id="f_mode"><option value="tiles">Panel count</option><option value="dims">Dimensions</option></select></label>
+        <label class="dm nrow">Units<select id="f_du"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
         <label class="dm">Image width<input id="f_dw" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="dm">Image height<input id="f_dh" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="dm">Image bottom above floor<input id="f_ds" type="number" min="0" step="any" inputmode="decimal"></label>
         <p class="snap dm" id="snap"></p>
-        <label class="tc">Panel columns (wide)<small class="dimln">500</small><input id="f_c" type="number" min="0" inputmode="numeric"></label>
+        <label class="tc nrow">Panel columns (wide)<small class="dimln">500</small><input id="f_c" type="number" min="0" inputmode="numeric"></label>
         <label class="tc"><span id="l_d">Full panel rows</span><small class="dimln" id="l_dd">500 x 1000</small><input id="f_d" type="number" min="0" inputmode="numeric"></label>
         <label class="tc" id="w_e">Half panel rows<small class="dimln" id="l_ed">500 x 500</small><input id="f_e" type="number" min="0" max="12" inputmode="numeric"></label>
-        <label class="tc gsf">Spacer rows<small class="dimln">500x500</small><input id="f_f" type="number" min="0" inputmode="numeric"></label>
-        <label>Redundant data<select id="f_red"><option>Yes</option><option>No</option></select></label>
+        <label class="tc gsf">Spacer rows<small class="dimln">500 x 500</small><input id="f_f" type="number" min="0" inputmode="numeric"></label>
+        <label class="nrow">Redundant data<select id="f_red"><option>Yes</option><option>No</option></select></label>
         <label class="gsf">Columns per brace<input id="f_cpb" type="number" min="1" inputmode="numeric"></label>
         <label class="flf">Image bottom above floor (ft)<input id="f_trim" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="flf">Truss<select id="f_tr"><option value="auto">Auto (suggest)</option><option value="gp12">Thomas GP 12 x 12</option><option value="st12">Thomas SuperTruss 12 x 12</option><option value="gp20">Thomas GP 20.5 x 20.5</option><option value="st20">Thomas SuperTruss 20.5 x 20.5</option></select></label>
@@ -255,7 +255,7 @@ body.bmode main,body.bmode header.top{display:none!important}
         <label class="flf">Motor count (blank = auto)<input id="f_nm" type="number" min="2" inputmode="numeric" placeholder="Auto"></label>
         <label class="flf">Attachment<select id="f_att"><option value="bar">ROE hanging bars (lifting brackets)</option><option value="gac">GAC wrap (SOP exception)</option></select></label>
         <label class="flf">Rigging point height AFF (ft, optional)<input id="f_grid" type="number" min="0" step="any" inputmode="decimal"></label>
-        <label class="gsf" style="grid-column:-2/-1">Total wall ballast (lb) <small id="balTag" style="color:var(--mute)">auto</small><input id="f_bal" type="number" min="0" inputmode="numeric" placeholder="Auto"></label>
+        <label class="gsf">Total wall ballast (lb) <small id="balTag" style="color:var(--mute)">auto</small><input id="f_bal" type="number" min="0" inputmode="numeric" placeholder="Auto"></label>
       </div>
       <p class="note">Ballast is calculated from the tile count and height using the Encore ballast table, then divided across braces (one per column by default). Leave it blank for auto; type a number only to override it with an engineered value.</p>
       <div class="row"><button class="btn" id="dup">Duplicate wall</button><button class="btn" id="del">Delete wall</button></div>
@@ -408,7 +408,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.08";
+const APP_VERSION="2.09";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
