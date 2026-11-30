@@ -408,7 +408,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.11";
+const APP_VERSION="2.12";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1384,7 +1384,7 @@ function cgTips(P,pg,tot){cgChrome(P,pg,tot,"Helpful Tips To Remember","Small th
     if(ic==="contrast"){P.circ(cx,cy,15,{fill:"#ffffff",stroke:o,lw:2.2});P.path(`M${cx} ${cy-15} A15 15 0 0 1 ${cx} ${cy+15} Z`,{fill:o})}
     const tx=x+102,lines=wrapT(b,10.5,"r",cw-120).length,bh=24+lines*14.5,ty=cy-bh/2+12;P.text(tx,ty,t,{s:16,f:"cb",fill:CG.txt});P.para(tx,ty+22,b,cw-120,{s:10.5,lh:14.5,fill:CG.sub})})}
 function cgPages(){const walls=cgWalls(),L=[];if(!walls.length)return L;const tot=walls.length+4;let p=1;
-  const add=f=>{const P=mk();f(P,p++,tot);L.push(P.D)};add((P)=>cgCover(P,1,tot,walls));walls.forEach(w=>add((P,pg)=>cgWall(P,pg,tot,w)));add((P,pg)=>cgAll(P,pg,tot,walls));
+  const add=f=>{const P=mk();f(P,p++,tot);L.push(P.D)};add((P)=>cgCover(P,1,tot,walls));add((P,pg)=>cgAll(P,pg,tot,walls));walls.forEach(w=>add((P,pg)=>cgWall(P,pg,tot,w)));
   for(let i=0;i<walls.length;i+=4){const chunk=walls.slice(i,i+4);if(i===0)add((P,pg)=>cgExport(P,pg,tot,chunk));else{const P=mk();cgExport(P,p,tot,chunk);L.push(P.D)}}add((P,pg)=>cgTips(P,pg,tot));return L}
 function renderCG(){const C=cgInfo(),w=S.walls[S.sel];if(!w)return;for(const k of["format","codec","audio","bit","color","fps","extra","stills"]){const el=$("c_"+k);if(el&&document.activeElement!==el)el.value=C[k]??""}
   for(const k of["cgName","cgW","cgH","ovL","ovR"]){const el=$("c_"+k);if(el&&document.activeElement!==el)el.value=w[k]??""}$("c_cgOff").checked=!w.cgOff;$("c_cgName").placeholder=w.name||"";
