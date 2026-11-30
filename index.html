@@ -408,7 +408,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.09";
+const APP_VERSION="2.10";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -783,7 +783,7 @@ function renderRules(){$("rules").innerHTML=Object.keys(RLAB).map(k=>{const v=S.
 function all(){document.body.classList.toggle("nowalls",!S.walls.length);if(!S.walls.length){S.sel=0;renderTabs();renderPL();$("proj").value=S.proj||"";save();return}S.sel=Math.max(0,Math.min(S.sel,S.walls.length-1));renderTabs();fillForm();renderWall();renderPL();$("proj").value=S.proj||"";save()}
 
 $("tabs").addEventListener("click",e=>{if(e.target.closest("[data-del]")){delWall();return}const b=e.target.closest("button");if(!b)return;
-  if(b.id==="addw"){S.walls.push({name:"New wall",qty:1,c:10,d:3,e:0,f:0,bal:0,cpb:1,red:"Yes"});S.sel=S.walls.length-1}else S.sel=+b.dataset.i;all()});
+  if(b.id==="addw"){S.walls.push({t:(S.walls[S.sel]||{}).t||"GP",sup:"gs",mode:"tiles",name:"New wall",qty:1,c:10,d:3,e:0,f:0,bal:0,cpb:1,red:"Yes"});S.sel=S.walls.length-1}else S.sel=+b.dataset.i;all()});
 $("f_nameSel").addEventListener("change",e=>{const v=e.target.value,f=$("f_name");if(v){f.value=v;f.hidden=true;f.dispatchEvent(new Event("input",{bubbles:true}))}else{f.hidden=false;if(WNAMES.includes(f.value)){f.value="";f.dispatchEvent(new Event("input",{bubbles:true}))}f.focus()}});
 for(const k of FK)$("f_"+k).addEventListener("input",e=>{const w=S.walls[S.sel],v=e.target.value,old=w.du||"ft";
   w[k]=TXT.includes(k)?v:(v===""?"":Number(v));
@@ -1367,7 +1367,7 @@ const BH={frame:null,ready:false,proj:null,t:null,
   ensureIds(){const seen=new Set();for(const w of S.walls){if(!w.id||seen.has(w.id))w.id="w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);seen.add(w.id)}},
   walls(){this.ensureIds();const GSUP=(isFinite(ECN("baseFt"))?ECN("baseFt"):0)*304.8;return S.walls.map(w=>{const k=calc(w),T=TT(w),fly=w.sup==="fly";
     const hx=T.half?k.e:0,o={cid:w.id,label:w.name||"Wall",cols:Math.max(1,k.c||1),rows:Math.max(1,(k.d||0)+Math.floor(hx/2)),half:hx%2?(fly?"bottom":"top"):"none",
-      cab:w.t==="GP"?"500x1000":w.t==="DM"?"500x500":"custom",support:!fly&&!k.f,bottom:fly?(k.trim||0)*1000:GSUP+(k.f||0)*500};
+      cab:T===TYPES.GP?"500x1000":T===TYPES.DM?"500x500":"custom",support:!fly&&!k.f,bottom:fly?(k.trim||0)*1000:GSUP+(k.f||0)*500};
     if(o.cab==="custom")Object.assign(o,{cw:500,ch:500,cpx:T.pxw,cpy:T.pxh});return o})},
   load(){const B=S.builder||{};try{if(B.state)localStorage.setItem("mcg-state-v2",JSON.stringify(B.state));else localStorage.removeItem("mcg-state-v2");
       if(B.pg)localStorage.setItem("pp-presetguide-v3",JSON.stringify(B.pg));else localStorage.removeItem("pp-presetguide-v3");localStorage.removeItem("pp-tab")}catch(e){}
@@ -1429,7 +1429,7 @@ const PRJ={idx:null,db:null,uid:null,timer:null,busy:false,dirty:false,
   writeLocal(id){try{localStorage.setItem(PDAT+id,JSON.stringify(S));localStorage.setItem(PIDX,JSON.stringify(this.idx))}catch(e){}},
   migrate(){if(!S.pipeRows1){const p=ITEMS.findIndex(it=>it[1]==="pipe12"),sh=o=>{if(!o)return o;const r={};for(const k in o){const i=+k;if(i<p)r[i]=o[k];else if(i>p)r[i+8]=o[k]}return r};S.spare=sh(S.spare);S.have=sh(S.have);S.pipeRows1=true}if(S.rules){if(S.rules.hb2wt===15)S.rules.hb2wt=18.96;if(S.rules.hb1wt===9)S.rules.hb1wt=11.46;if(S.rules.wh===11.2)S.rules.wh=11.46}if(!S.balAuto1){for(const w of S.walls||[])if(n(w.bal)){w.balDwg=n(w.bal);w.bal=0}S.balAuto1=true}
     if(!S.oneEach){const out=[];for(const w of S.walls||[]){const q=Math.max(1,Math.round(n(w.qty)||1));for(let i=1;i<=q;i++)out.push({...JSON.parse(JSON.stringify(w)),qty:1,name:q>1?`${w.name||"Wall"} ${i}`:w.name})}if(out.length)S.walls=out;S.oneEach=true}
-    for(const w of S.walls||[])w.qty=1},
+    for(const w of S.walls||[]){w.qty=1;if(!TYPES[w.t])w.t="GP";if(!w.sup)w.sup="gs"}},
   apply(d){S={proj:"Untitled project",walls:[],sel:0,have:{},spare:{},...d,rules:mergeRules(d.rules)};if(!S.plate30){if(S.rules.plate===35)S.rules.plate=30;S.plate30=true};
     if(!Array.isArray(S.walls))S.walls=[];this.migrate();S.sel=Math.min(S.sel||0,S.walls.length-1)},
   /* same content? ignore key order and which wall is selected, so just opening or viewing a project never makes it look newer */
