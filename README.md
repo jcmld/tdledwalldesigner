@@ -8,14 +8,15 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.06** (shown in the app header).
+Current version: **2.07** (shown in the app header).
 
 ## What the app does (version 2.00)
 
 The app is laid out in numbered steps (the list on the left; on a phone, tap ☰):
 
-1. **Project Dashboard** – totals for the show, a wall schedule, project details and saved projects.
-2. **Wall Designer** – enter each wall by tile count or physical size; ground stacked or flown.
+1. **Project Dashboard** – the Project box is at the top (choose a project from the drop-down, then the project details), then totals for the show and a wall schedule.
+2. **Wall Designer** – pick the wall name from the list (House Left, Upstage Center, House Right, Delay 1, Delay 2) or choose **Custom name** and type one; enter each wall by panel count or physical size; ground stacked or flown.
+   On Graphite GP2.6 a **full panel** is 500 x 1000 mm and a **half panel** is 500 x 500 mm.
    Half-panel rows go **on top** for ground walls and **at the bottom** for flown walls.
 3. **Weight and Ballast** – wall weight from spec sheets and your data file; ballast from the Encore ballast table.
 4. **Processing and Data** – Brompton SX40 / XD plan and data cabling.
@@ -50,7 +51,7 @@ After you have opened it online once, it works with no internet. It opens in its
 2. In **Wall Designer**, tap **+ Add wall** for each wall. Use **Duplicate** for walls of the same size – each stays its own wall.
 3. **Save file** (top bar) downloads the project as a `.tdled.json` file. Keep it with the show files, or open it on
    another device with **Open file**.
-4. **Saved projects** on the dashboard keeps one project per show on this device (New, Duplicate, Delete).
+4. **Choose project** at the top of the dashboard keeps one project per show on this device (New, Duplicate, Delete).
 
 ## Your projects on every device (sync file)
 

@@ -185,7 +185,7 @@ body.bmode main,body.bmode header.top{display:none!important}
   <label style="color:#a2a5ad;max-width:340px;flex:1">Project name<input id="proj" placeholder="Project name"></label>
 </div>
 <div class="band projbar">
-  <label style="color:#a2a5ad;flex:1;min-width:220px">Saved projects <span id="projCount" style="font-weight:400"></span><select id="projSel" aria-label="Open a saved project"></select></label>
+  <label style="color:#a2a5ad;flex:1;min-width:220px">Choose project <span id="projCount" style="font-weight:400"></span><select id="projSel" aria-label="Open a saved project"></select></label>
   <div class="row" style="margin:0;gap:8px;flex-wrap:wrap">
     <button class="btn" id="pNew">New</button><button class="btn" id="pDup">Duplicate</button><button class="btn" id="pDel">Delete</button>
     <button class="btn" id="pSave">Save project file</button><button class="btn" id="pOpen">Open project file</button>
@@ -233,19 +233,19 @@ body.bmode main,body.bmode header.top{display:none!important}
     <div class="card">
       <h2>Wall inputs</h2>
       <div class="form" id="wform">
-        <label>Wall name<input id="f_name"></label>
+        <label>Wall name<select id="f_nameSel" aria-label="Wall name"><option>House Left</option><option>Upstage Center</option><option>House Right</option><option>Delay 1</option><option>Delay 2</option><option value="">Custom name...</option></select><input id="f_name" placeholder="Type a custom wall name" style="margin-top:6px"></label>
         <label>LED tile<select id="f_t"><option value="GP">ROE Graphite GP2.6</option><option value="DM">ROE Diamond DM2.6 (500x500)</option><option value="BP">ROE Black Pearl BP2V2 2.8 (500x500)</option></select></label>
         <label>Support<select id="f_sup"><option value="gs">Ground supported</option><option value="fly">Flown (truss + motors)</option></select></label>
         <input id="f_qty" type="hidden" value="1">
-        <label>Enter wall by<select id="f_mode"><option value="tiles">Tile count</option><option value="dims">Dimensions</option></select></label>
+        <label>Enter wall by<select id="f_mode"><option value="tiles">Panel count</option><option value="dims">Dimensions</option></select></label>
         <label class="dm">Units<select id="f_du"><option value="ft">Feet</option><option value="m">Metres</option></select></label>
         <label class="dm">Image width<input id="f_dw" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="dm">Image height<input id="f_dh" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="dm">Image bottom above floor<input id="f_ds" type="number" min="0" step="any" inputmode="decimal"></label>
         <p class="snap dm" id="snap"></p>
         <label class="tc">Panel columns (wide)<small class="dimln">500</small><input id="f_c" type="number" min="0" inputmode="numeric"></label>
-        <label class="tc"><span id="l_d">Full panel rows</span><small class="dimln" id="l_dd">500x1000</small><input id="f_d" type="number" min="0" inputmode="numeric"></label>
-        <label class="tc" id="w_e">Half panel rows<small class="dimln" id="l_ed">500x500</small><input id="f_e" type="number" min="0" max="12" inputmode="numeric"></label>
+        <label class="tc"><span id="l_d">Full panel rows</span><small class="dimln" id="l_dd">500 x 1000</small><input id="f_d" type="number" min="0" inputmode="numeric"></label>
+        <label class="tc" id="w_e">Half panel rows<small class="dimln" id="l_ed">500 x 500</small><input id="f_e" type="number" min="0" max="12" inputmode="numeric"></label>
         <label class="tc gsf">Spacer rows<small class="dimln">500x500</small><input id="f_f" type="number" min="0" inputmode="numeric"></label>
         <label>Redundant data<select id="f_red"><option>Yes</option><option>No</option></select></label>
         <label class="gsf">Columns per brace<input id="f_cpb" type="number" min="1" inputmode="numeric"></label>
@@ -408,7 +408,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.06";
+const APP_VERSION="2.07";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -548,7 +548,7 @@ function drawElevFly(k,s,W,H){const r=k.rig,pad=W<520?12:20,top=34,bot=64,tH=r.T
 const ro=new ResizeObserver(()=>drawElev(calc(S.walls[S.sel]||{})));ro.observe($("elev"));
 
 const ITEMS=[
- ["Panels"],["ROE LED Panel GP 2.6 500x1000 Batch 1","gpF",5,"6 per case"],["ROE LED Panel GP 2.6 500x500 Batch 1 (LED half)","gpH",5,"Top on ground walls, bottom on flown"],
+ ["Panels"],["ROE LED Panel GP 2.6 500x1000 Batch 1 (full panel)","gpF",5,"Full panel 500 x 1000. 6 per case"],["ROE LED Panel GP 2.6 500x500 Batch 1 (half panel)","gpH",5,"Half panel 500 x 500. Top on ground walls, bottom on flown"],
  ["ROE LED Panel DM 2.6 500x500","dmP",5,""],["ROE LED Panel BP2V2 2.84 500x500","bpP",5,""],["LED panel cases","cases",0,"Per wall, cases not shared"],["LED Wall Panel ROE GP 2.6 500x500 Spacer","spc",0,"Dummy rows"],
  ["Structure"],["ROE Base Bar 2W (1 m)","bb2",0,"GP part on Graphite walls; match bar to tile"],["ROE Base Bar 1W (0.5 m)","bb1",0,"Odd column count"],
  ["ROE Universal Base Truss GP/DM - 1M","bt",0,"One per brace"],["ROE Universal Rear Truss GP/DM - 1M","rt1",5,"Estimate; BP2V2 hardware differs, verify"],
@@ -752,9 +752,9 @@ function renderShipAll(){const s=shipAll();if(!SHIPOK()){$("shipAll").innerHTML=
 function renderWall(){renderSpec();renderProc();renderPow();renderShip();if(typeof renderSheets==="function")renderSheets();if(typeof renderCG==="function")renderCG();const w=S.walls[S.sel],k=calc(w);
   {const bt=k.balT;$("f_bal").placeholder=bt?`Auto: ${fmt(bt.lb)} lb`:"Enter ballast";$("balTag").textContent=k.balAuto?(bt?`auto, ${bt.lbper} lb x ${bt.skis} skis`:"no table for this tile or height"):"override";}
   $("wname").textContent=`${w.name||"Untitled wall"}${n(w.qty)>1?" x "+n(w.qty):""}`;
-  $("l_d").textContent=k.tk==="GP"?"Full panel rows":"LED tile rows";$("l_dd").textContent=k.tk==="GP"?"500x1000":"500x500";$("l_ed").textContent=`500x500, ${k.flown?"bottom":"top"} of wall`;$("w_e").style.display=k.T.half?"":"none";
+  $("l_d").textContent=k.tk==="GP"?"Full panel rows":"LED tile rows";$("l_dd").textContent=k.tk==="GP"?"500 x 1000":"500 x 500";$("l_ed").textContent=`500 x 500, ${k.flown?"bottom":"top"} of wall`;$("w_e").style.display=k.T.half?"":"none";
   const F=[["LED image",`${ft(k.wm)} x ${ft(k.led)} <small class="mt">${k.wm.toFixed(2)} x ${k.led.toFixed(2)} m</small>`],[k.flown?"LED top AFF":"Overall height",`${ft(k.oh)} <small class="mt">${k.oh.toFixed(2)} m</small>`],["Image bottom AFF",`${ft(k.flown?k.trim:k.f*0.5)} <small class="mt">${(k.flown?k.trim:k.f*0.5).toFixed(2)} m</small>`],
-    ["Resolution",`${k.pxw} x ${k.pxh}`],["Panels",`${k.full} <small>${k.tk==="GP"?"full":"tiles"}</small>${k.half?" + "+k.half+" <small>half</small>":""}`],
+    ["Resolution",`${k.pxw} x ${k.pxh}`],["Panels",`${k.full} <small>${k.tk==="GP"?"full panels":"tiles"}</small>${k.half?" + "+k.half+" <small>half panels</small>":""}`],
     k.flown&&k.rig?["Motors",`${k.rig.nm} <small>x ${k.rig.M.short} · ${k.rig.T.short}${k.rig.ok?"":" · check"}</small>`]:["Braces",`${k.br} <small>${k.ppb} plates each</small>`],["Data",`${k.runs} <small>runs · ${k.xdm+k.xdb} XD</small>`],
     ["Power",`${k.circ} <small>x 20 A · ${k.brk} Socapex</small>`]];
   $("figs").innerHTML=F.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
@@ -766,7 +766,9 @@ function renderWallSel(){const sel=$("wallSel");if(!sel)return;if(!S.walls.lengt
 function renderTabs(){renderWallSel();$("tabs").innerHTML=S.walls.map((w,i)=>`<button class="tab" role="tab" aria-selected="${i===S.sel}" data-i="${i}">${esc(w.name||"Wall "+(i+1))}${n(w.qty)>1?" x"+n(w.qty):""}${i===S.sel?`<span class="tabx" data-del="1" role="button" aria-label="Delete ${esc(w.name||"wall")}">&times;</span>`:""}</button>`).join("")+`<button class="tab add" id="addw">+ Add wall</button>`}
 
 const FK=["name","t","sup","trim","tr","mot","nm","att","grid","mode","du","dw","dh","ds","qty","c","d","e","f","bal","cpb","red"],TXT=["name","red","t","mode","du","sup","tr","mot","att"];
-function fillForm(){const w=S.walls[S.sel];for(const k of FK)$("f_"+k).value=w[k]??({t:"GP",mode:"tiles",du:"ft",sup:"gs",tr:"auto",mot:"o",att:"bar"}[k]??"");$("wform").classList.toggle("flown",w.sup==="fly");if(!n(w.bal))$("f_bal").value="";if(!n(w.cpb))$("f_cpb").value=1;modeUI()}
+function fillForm(){const w=S.walls[S.sel];for(const k of FK)$("f_"+k).value=w[k]??({t:"GP",mode:"tiles",du:"ft",sup:"gs",tr:"auto",mot:"o",att:"bar"}[k]??"");$("wform").classList.toggle("flown",w.sup==="fly");if(!n(w.bal))$("f_bal").value="";if(!n(w.cpb))$("f_cpb").value=1;modeUI();nameUI()}
+const WNAMES=["House Left","Upstage Center","House Right","Delay 1","Delay 2"];
+function nameUI(){const v=$("f_name").value,pre=WNAMES.includes(v);$("f_nameSel").value=pre?v:"";$("f_name").hidden=pre}
 const UM=w=>(w.du==="m"?1:0.3048);
 function toDims(w){const k=calc(w),u=UM(w),r=v=>Math.round(v/u*100)/100;w.dw=r(k.wm);w.dh=r(k.led);w.ds=r(k.f*0.5)}
 function snap(w){const u=UM(w),T=TT(w),W=n(w.dw)*u,H=n(w.dh)*u,B=n(w.ds)*u;
@@ -782,6 +784,7 @@ function all(){document.body.classList.toggle("nowalls",!S.walls.length);if(!S.w
 
 $("tabs").addEventListener("click",e=>{if(e.target.closest("[data-del]")){delWall();return}const b=e.target.closest("button");if(!b)return;
   if(b.id==="addw"){S.walls.push({name:"New wall",qty:1,c:10,d:3,e:0,f:0,bal:0,cpb:1,red:"Yes"});S.sel=S.walls.length-1}else S.sel=+b.dataset.i;all()});
+$("f_nameSel").addEventListener("change",e=>{const v=e.target.value,f=$("f_name");if(v){f.value=v;f.hidden=true;f.dispatchEvent(new Event("input",{bubbles:true}))}else{f.hidden=false;if(WNAMES.includes(f.value)){f.value="";f.dispatchEvent(new Event("input",{bubbles:true}))}f.focus()}});
 for(const k of FK)$("f_"+k).addEventListener("input",e=>{const w=S.walls[S.sel],v=e.target.value,old=w.du||"ft";
   w[k]=TXT.includes(k)?v:(v===""?"":Number(v));
   if(k==="mode"&&v==="dims")toDims(w);
@@ -854,7 +857,7 @@ function bracing31(k){const th=(k.tk==="GP"?k.d*2+k.e:k.d)+k.f,rows=k.flown?0:pi
   return{rows,run,pipeFt,swivels,couplers,pipes:V31.pipeFt.map(f=>[f,rows*run.pipes.filter(p=>p===f).length]).filter(x=>x[1])}}
 function weights(w,k){const L=2.20462,E=EKG,dm=k.tk==="DM",gp=k.tk==="GP",fly=k.flown,c=k.c,H=gp?k.d*2+k.e:k.d,TH=H+k.f,LB=1/L;
   const K=v=>typeof v==="number"&&isFinite(v)?v:NaN,P=[];const add=(grp,lab,kg,note)=>{if(kg!==0)P.push([lab,kg*L,note,grp])};
-  if(gp){add("led","LED panels 500x1000",k.full*K(E.gpF),`${k.full} x ${K(E.gpF)} kg`);add("led","LED panels 500x500",k.half*K(E.gpH),`${k.half} x ${K(E.gpH)} kg`);add("led","Spacer panels",k.spc*K(E.gpH),`${k.spc} x ${K(E.gpH)} kg`)}
+  if(gp){add("led","Full panels 500 x 1000",k.full*K(E.gpF),`${k.full} x ${K(E.gpF)} kg`);add("led","Half panels 500 x 500",k.half*K(E.gpH),`${k.half} x ${K(E.gpH)} kg`);add("led","Spacer panels",k.spc*K(E.gpH),`${k.spc} x ${K(E.gpH)} kg`)}
   else if(dm){add("led","LED panels",k.d*c*K(E.dm),`${k.d*c} x ${K(E.dm)} kg`);add("led","Spacer panels",k.f*c*K(E.dm),`${k.f*c} x ${K(E.dm)} kg`);
     add("led","Panel locks",k.d*(c-1)*K(E.l4)+(k.d*2+(c-1))*K(E.l2),`${k.d*(c-1)} 4-way, ${k.d*2+(c-1)} 2-way`)}
   else{add("led","LED panels",k.full*K(k.T.wt)*LB,`${k.full} x ${isFinite(k.T.wt)?k.T.wt.toFixed(2):"missing"} lb (ROE)`);if(k.spc)add("led","Spacer panels",NaN,"no BP2V2 spacer weight on file")}
@@ -1147,7 +1150,7 @@ function shSummary(Pout,w,k,ctx){const T=k.T,R=S.rules,cs=powerPlan(k),W=weights
   x=cols[2];y=110;H("Processing");h("Settings");L("Processor","Brompton Tessera SX40");L("Distribution","Tessera XD");L("Bit depth / frame rate",`${n(w.bit)||10}-bit / ${n(w.fps)||60} Hz`);L("Redundancy",k.red?"Loop, backup XDs":"None");
   const panelPx=T.pxw*T.pxh;h("Limits");L("Pixels per port",fmt(k.cap));L("Max panels per port",String(Math.floor(k.cap/panelPx)));L("Ports per XD",String(R.pxd));L("Pixels per SX40","9,000,000");L("Canvas per SX40","4096 x 2160");
   h("Used");L("Pixels per port",`${fmt(k.pxc/Math.max(1,k.portc))} (${Math.round(k.pxc/Math.max(1,k.portc)/k.cap*100)}%)`);L("Main / backup runs",`${k.runs} / ${k.bruns}`);L("XD boxes",String(k.xdm+k.xdb));L("Processors",`${k.sx} (${Math.round(k.px/R.sxmax*100)}% load)`);
-  x=cols[3];y=110;H("Equipment List");h("LED");L(`${T.name}`,`${k.full}`);if(k.half)L("Half panel 500 x 500",`${k.half}`);if(k.spc)L("Spacer 500 x 500",`${k.spc}`);
+  x=cols[3];y=110;H("Equipment List");h("LED");L(k.tk==="GP"?"Full panel 500 x 1000":`${T.name}`,`${k.full}`);if(k.half)L("Half panel 500 x 500",`${k.half}`);if(k.spc)L("Spacer 500 x 500",`${k.spc}`);
   if(k.flown&&k.rig){const r=k.rig;h("Rigging");L("Hanging bar 2W",`${k.hb2}`);if(k.hb1)L("Hanging bar 1W",`${k.hb1}`);if(r.sec.a)L(`${r.T.short} 10'`,`${r.sec.a}`);if(r.sec.b)L(`${r.T.short} 8'`,`${r.sec.b}`);if(r.sec.c)L(`${r.T.short} 5'`,`${r.sec.c}`);L(`Chain hoist ${r.M.short}`,`${r.nm}`);L("Load cells",`${r.nm}`);L("GAC 6' + 2 shackles",`${r.nm}`)}
   else{h("Structure");L("Base bar 2W",`${k.bb2}`);if(k.bb1)L("Base bar 1W",`${k.bb1}`);L("Universal base truss 1M",`${k.bt}`);L("Universal rear truss 1M",`${k.rt1}`);if(k.rt05)L("Universal rear truss 0.5M",`${k.rt05}`);L("DM rear clamp (est.)",`${k.clamp}`);L(`Counterweight ${R.plate} lb`,`${k.plates}`)}
   h("Power");L("Motion Labs 24-way distro",`${k.dist}`);L("Socapex run + breakout",`${k.brk} + ${k.brk}`);L("TRUE1 10 m first power",`${k.circ}`);L("TRUE1 0.65 m chain",`${k.tj}`);
@@ -1664,9 +1667,9 @@ function tdBuild(){
   const add=document.createElement("button");add.className="btn sm";add.textContent="+ Add wall";add.onclick=()=>{$("tabs").querySelector("#addw")?.click();tdSet("walls")};ctx.appendChild(add);
   // 1 dashboard
   const dash=document.createElement("div");dash.id="tdDash";V.dashboard.appendChild(dash);
-  const pj=wrapCard("Project");const pf=document.createElement("div");pf.className="form";const pl=$("proj").closest("label");pf.appendChild(pl);
-  const info=$("i_venue")?$("i_venue").closest(".form"):null;if(info)[...info.children].forEach(c=>pf.appendChild(c));pj.appendChild(pf);
-  const pb=document.querySelector(".projbar");pb.classList.add("inpanel");pj.appendChild(pb);V.dashboard.appendChild(pj);
+  const pj=wrapCard("Project");const pb=document.querySelector(".projbar");pb.classList.add("inpanel");pj.appendChild(pb);
+  const pf=document.createElement("div");pf.className="form";pf.style.marginTop="14px";const pl=$("proj").closest("label");pf.appendChild(pl);
+  const info=$("i_venue")?$("i_venue").closest(".form"):null;if(info)[...info.children].forEach(c=>pf.appendChild(c));pj.appendChild(pf);V.dashboard.insertBefore(pj,dash);
   const sy=wrapCard("Sync across devices");sy.id="syncCard";sy.insertAdjacentHTML("beforeend",`<p class="note">Keep one sync file in a cloud folder that all your devices can see (iCloud Drive, OneDrive, Google Drive or Dropbox). It holds every project, and your Encore data file if you tick the box. When two devices change the same project, the newer change wins.</p>
     <p id="syncStat" aria-live="polite"></p><div class="row" style="gap:8px;flex-wrap:wrap">
     <button class="btn pri" id="syNow" data-sl="on" hidden>Sync now</button><button class="btn pri" id="syNew" data-sl="off" hidden>Create sync file</button><button class="btn" id="syPick" data-sl="off" hidden>Choose sync file</button>
