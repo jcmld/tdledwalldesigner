@@ -28,7 +28,7 @@ The owner is **not a programmer**. For every change:
   Walls come from the Wall Designer inputs; its layout is saved inside each project.
 - `pdf-lib.min.js` – PDF writer for the drawing set, content guide and PDF outputs (local copy, no CDN).
 - `lib/pptxgen.bundle.js` – PowerPoint writer for the Preset Guide (local copy).
-- `fonts/` – Roboto subsets embedded in the PDFs only (the app itself uses system fonts).
+- `fonts/` – Roboto subsets (drawing set) and Inter subsets (content guide, SIL Open Font License) embedded in the PDFs only (the app itself uses system fonts).
 - `sw.js` – service worker (offline support). Pages network-first with a short timeout, everything else cache-first.
   Its `VERSION` must always equal `APP_VERSION`. Every file above is in `PRECACHE`.
 - `manifest.webmanifest` and `icons/` – make the app installable. Icons are made from the owner's gold "TD" logo (TD_LED2.png).

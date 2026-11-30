@@ -1,6 +1,6 @@
 // TD LED Wall Designer service worker.
 // VERSION must always match APP_VERSION in index.html.
-const VERSION = '2.13';
+const VERSION = '2.14';
 const CACHE = 'tdledwalldesigner-' + VERSION;
 const PAGE_TIMEOUT_MS = 3000;
 
@@ -24,7 +24,11 @@ const PRECACHE = [
   './fonts/Roboto-Medium.ttf',
   './fonts/Roboto-Bold.ttf',
   './fonts/RobotoCondensed-Medium.ttf',
-  './fonts/RobotoCondensed-Bold.ttf'
+  './fonts/RobotoCondensed-Bold.ttf',
+  './fonts/Inter-Regular.ttf',
+  './fonts/Inter-Medium.ttf',
+  './fonts/Inter-SemiBold.ttf',
+  './fonts/Inter-Bold.ttf'
 ];
 
 // Outside libraries with exact versions. Saved at install when the network allows; a failure here
