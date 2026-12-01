@@ -132,6 +132,8 @@ h1,h2,h3,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .cdims{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}.cdims>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.cdims small{display:block;color:var(--mute);font-size:12px}.cdims b{display:block;font-size:20px;margin:2px 0}.cdims span{font-size:12px;color:var(--mute)}
 .cwarn{border-left:4px solid #e5484d;background:rgba(229,72,77,.1);padding:10px 12px;border-radius:6px;margin:12px 0 0}
 .cfind{margin-top:10px}.cfind summary{cursor:pointer;font-weight:600}.cklbl{display:flex!important;gap:8px;align-items:center}.cklbl input{width:auto;min-height:0}
+.cjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}.cjgrid label{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;margin:0}
+.cjgrid label.cc{border-color:#f0a43a}.cjgrid label.cv{border-color:#38bdf8}.cjgrid label.csel{outline:2px solid var(--acc)}.cjgrid small{color:var(--mute)}.cjgrid select{width:auto;min-width:72px;min-height:34px;padding:4px 6px}
 .csched{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.csched span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}.csched span.cc{border-color:#f0a43a}.csched span.cv{border-color:#38bdf8}.csched small{color:var(--mute)}
 .cgrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.cgrow.off{opacity:.55}.cgrow .cgn{width:20px;color:var(--mute);font-size:13px;text-align:right}.cgrow .cgt{flex:1;min-width:0;display:flex;flex-direction:column}.cgrow .cgt small{color:var(--mute)}.cgrow select{width:auto;min-width:150px}#tdTop #tdSync.pri{background:var(--acc);border-color:var(--acc);color:#fff}#tdTop .tlogo{width:36px;height:36px;flex:none;display:block;border-radius:8px}#tdTop .tproj{display:flex;flex-direction:column;flex:1 1 220px}#tdTop h1{font-size:17px;font-weight:700}#tdTop small{color:var(--mute);font-size:12px}
 button.sm,.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
@@ -421,7 +423,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.16";
+const APP_VERSION="2.17";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -558,12 +560,13 @@ function renderCurve(){const el=$("curve");if(!el)return;const w=S.walls[S.sel];
     ["Curve depth (LED face)",ftS(g.depth),`${g.depth.toFixed(2)} m`],["Angular sweep",`${Math.abs(g.net)}°`,g.abs!==Math.abs(g.net)?`${g.abs}° of turns in total`:"total change in direction"],
     ["Nominal radius",g.R?ftS(g.R):"N/A",g.R?`${g.R.toFixed(2)} m, uniform curve`:"uniform curves only"],["Sagitta",g.R?ftS(g.depth):"N/A",g.R?"depth relative to the chord":"uniform curves only"],["Pixel canvas",`${k.pxw} x ${k.pxh}`,"unchanged by the curve"]];
   el.innerHTML=`<div class="form cform">
-    <label>Wall geometry<select id="cgeo"><option value="flat">Flat</option><option value="concave">Concave</option><option value="convex">Convex</option><option value="custom">Custom (each connection)</option></select></label>
+    <label>Wall geometry<select id="cgeo"><option value="flat">Flat</option><option value="concave">Concave</option><option value="convex">Convex</option><option value="custom">Custom (set each connection)</option></select></label>
     <div class="cang"><span class="lbl">Angle per connection</span><div class="chips">${geo==="custom"?CANG.map(a=>chip(a,a===CANGSEL)).join(""):[3,5].map(a=>chip(a,Math.abs(w.cang||3)===a&&geo!=="flat")).join("")}</div></div>
   </div>
   ${isCurved(w)?`<p class="cwarn"><b>Engineering Review Required.</b> Curved walls are geometry only for now. The flat-wall ballast table, brace spacing and SOP checks do not apply. Confirm the curve limits for ${esc(k.T.name)} with ROE and get Encore approval before building.</p>`:""}
   <div class="fig cfig">${curveSVG(w,CSEL)}</div>
-  ${geo==="custom"?`<p class="note">Tap connections in the plan to select them (tap again to unselect), then tap an angle above. ${CSEL.size?`<b>${CSEL.size} selected.</b>`:""}</p>`:""}
+  ${geo==="custom"?`<p class="note">Set each connection below, or tap connections in the plan to select several (tap again to unselect) and then tap an angle above. ${CSEL.size?`<b>${CSEL.size} selected.</b>`:""}</p>
+  <div class="cjgrid" aria-label="Angle at each connection">${g.J.map((a,i)=>`<label class="${a>0?"cc":a<0?"cv":""}${CSEL.has(i)?" csel":""}"><span>#${i+1} <small>col ${i+1}-${i+2}</small></span><select data-ji="${i}" aria-label="Connection ${i+1}, between columns ${i+1} and ${i+2}">${CANG.map(v=>`<option value="${v}"${v===a?" selected":""}>${v>0?"+":""}${v}°</option>`).join("")}</select></label>`).join("")}</div>`:""}
   <div class="row ctools"><button class="btn sm" id="cAll">Apply all</button>
     <span class="crange">Range <input id="cFrom" type="number" min="1" max="${g.c-1}" value="1" aria-label="From connection"> to <input id="cTo" type="number" min="1" max="${g.c-1}" value="${g.c-1}" aria-label="To connection"> <button class="btn sm" id="cRange">Apply range</button></span>
     <button class="btn sm" id="cMirror">Mirror</button><button class="btn sm" id="cRev">Reverse curve</button><button class="btn sm" id="cReset">Reset to flat</button></div>
@@ -575,6 +578,7 @@ function renderCurve(){const el=$("curve");if(!el)return;const w=S.walls[S.sel];
   ${isCurved(w)?`<details class="cfind"><summary>Connection angle schedule (${g.J.length} connections)</summary><div class="csched">${g.J.map((a,i)=>`<span class="${a>0?"cc":a<0?"cv":""}">#${i+1} <small>col ${i+1}-${i+2}</small> <b>${a>0?"+":""}${a}°</b></span>`).join("")}</div></details>`:""}
   <p class="note">Plan view from above, audience at the bottom. Positive angles are concave (the ends come toward the audience), negative are convex. Concept geometry only: cabinet depth, hardware offsets and the support footprint are not included.</p>`;
   $("cgeo").value=geo;
+  el.querySelectorAll("select[data-ji]").forEach(sl=>sl.onchange=()=>{const K=curveJ(w);K[+sl.dataset.ji]=+sl.value;w.geo="custom";w.jang=K;save();all()});
   const set=J=>{w.jang=J;save();all()},J=curveJ(w),ang=()=>CANGSEL;
   $("cgeo").onchange=e=>{const v=e.target.value;w.geo=v;CSEL.clear();if(v==="flat")set(J.map(()=>0));else if(v==="concave"||v==="convex"){const a=Math.abs(w.cang||3)*(v==="convex"?-1:1);set(J.map(()=>a))}else{save();renderCurve()}};
   el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{const a=+b.dataset.a;if(geo==="custom"){CANGSEL=a;if(CSEL.size){const K=J.slice();CSEL.forEach(i=>K[i]=a);set(K)}else renderCurve()}

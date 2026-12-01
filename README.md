@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.16** (shown in the app header).
+Current version: **2.17** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -43,7 +43,7 @@ In **Wall Designer**, the **Curve Designer** box under the wall inputs bends a w
 
 - **Wall geometry:** Flat, Concave, Convex or Custom. Angles are the turn between two neighbouring 500 mm columns
   (20 columns have 19 connections): 0°, ±3° or ±5°. Positive is concave (the ends come toward the audience).
-- **Custom:** tap connections in the plan view to select them, then tap an angle. Tools: Apply all, Apply range,
+- **Custom:** every connection gets its own angle drop-down (for example 0°, 0°, +3°, +5°, +3°, 0°), or tap connections in the plan view to select several and tap an angle. Tools: Apply all, Apply range,
   Mirror, Reverse curve, Reset to flat.
 - **Dimensions:** developed width, chord width, overall width, curve depth, angular sweep, nominal radius and sagitta
   (uniform curves), pixel canvas. Example: 20 columns at 3° = 31.33 ft chord, 4.20 ft deep, 31.33 ft radius, 57°.
