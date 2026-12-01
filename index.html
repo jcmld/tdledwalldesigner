@@ -423,7 +423,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.21";
+const APP_VERSION="2.22";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1158,18 +1158,21 @@ function shRig(P,w,k,ctx){const R=S.rules,r=k.rig,ck=checks(k),fails=ck.filter(c
   const sy=Math.min(Math.max(hy+46,640),730);P.text(HX,sy-34,"Sign-off",{s:10,f:"cb"});P.line(HX,sy-29,CX1,sy-29,{stroke:INK,lw:0.8});[["Rigging lead",HX],["LED lead",HX+176],["Date",HX+352]].forEach(([l,x])=>{P.line(x,sy,x+150,sy,{stroke:INK,lw:0.6});P.text(x,sy+10,l,{s:6.8,fill:MUTE})})}
 
 function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.rules;
-  header(P,ctx,"Data Wiring",subLine(w,k),[["Main runs",String(k.runs),`${k.portc>1?k.portc+" ports":"1 port"} per column`],["Backup runs",String(k.bruns),k.red?"loop at top":"no redundancy"],["XD boxes",String(k.xdm+k.xdb),`${k.xdm} main + ${k.xdb} backup`],["SX40 load",Math.round(k.px/R.sxmax*100)+"%",`${(k.px/1e6).toFixed(2)}M of 9M px`]]);
+  header(P,ctx,"Data Wiring",subLine(w,k),[["Main runs",String(k.runs),`${k.portc>1?k.portc+" ports":"1 port"} per column`],["Backup runs",String(k.bruns),k.red?`loop at ${k.flown?"bottom":"top"}`:"no redundancy"],["XD boxes",String(k.xdm+k.xdb),`${k.xdm} main + ${k.xdb} backup`],["SX40 load",Math.round(k.px/R.sxmax*100)+"%",`${(k.px/1e6).toFixed(2)}M of 9M px`]]);
   bubble(P,CX0,112,1,"Data Path","Rear view mirrored to front for clarity  |  Scale: NTS");
   const colXD=[];let ci=0;mains.forEach((m,mi)=>{const [a,b]=m.cols==="-"?[1,0]:m.cols.split("-").map(Number);const nc=(b||a)-a+1;for(let j=0;j<nc;j++)colXD[ci++]={mi,port:j*k.portc+1}});
   const g=elev(P,k,{x:110,y:150,w:620,h:330},(i,r)=>{const p=PAL[(colXD[i]||{mi:0}).mi%PAL.length];return (i+r)%2?p[0]:p[1]});
   const cw=0.5*g.u,cr=Math.max(4.2,Math.min(8.5,cw*0.36));
-  for(let i=0;i<k.c;i++){const cx=g.cx(i);P.line(cx,g.ledB-2*cr-4,cx,g.top+(k.red?2*cr+6:6),{stroke:"#fff",lw:1});
-    const segs=k.d+k.e,sh=(g.ledB-g.top)/segs;for(let r=1;r<segs;r++)arrowHead(P,cx,g.ledB-r*sh+4,"u","#fff",2.6);
+  /* Rule: primary data enters at the BOTTOM of ground walls (runs up) and at the TOP of flown walls (runs down);
+     the backup loop connects to the opposite end. */
+  const fly=!!k.flown,pY=fly?g.top+cr+3:g.ledB-cr-3,bY=fly?g.ledB-cr-3:g.top+cr+3;
+  for(let i=0;i<k.c;i++){const cx=g.cx(i);P.line(cx,fly?g.top+2*cr+4:g.ledB-2*cr-4,cx,fly?g.ledB-(k.red?2*cr+6:6):g.top+(k.red?2*cr+6:6),{stroke:"#fff",lw:1});
+    const segs=k.d+k.e,sh=(g.ledB-g.top)/segs;for(let r=1;r<segs;r++)fly?arrowHead(P,cx,g.top+r*sh-4,"d","#fff",2.6):arrowHead(P,cx,g.ledB-r*sh+4,"u","#fff",2.6);
     {const p0=(colXD[i]||{port:i+1}).port,lab=k.portc>1?`${p0}-${p0+k.portc-1}`:String(p0);
       if(k.portc>1){/* this column needs more than one XD port: show the whole range (e.g. 1-2), not just the first port */
-        const ts=Math.min(cr*1.0,(cw-3)/Math.max(1,tw(lab,1,"cb"))),pw=Math.min(cw-1.5,tw(lab,ts,"cb")+cr*0.7);P.path(rr(cx-pw/2,g.ledB-2*cr-3,pw,2*cr,cr),{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,g.ledB-cr-3+ts*0.36,lab,{s:ts,f:"cb",align:"c"})}
-      else{P.circ(cx,g.ledB-cr-3,cr,{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,g.ledB-cr-3+cr*0.38,lab,{s:cr*1.05,f:"cb",align:"c"})}}
-    if(k.red){P.circ(cx,g.top+cr+3,cr,{fill:INK,stroke:"#fff",lw:0.7});P.text(cx,g.top+cr+3+cr*0.38,"B",{s:cr*0.95,f:"cb",align:"c",fill:"#fff"})}}
+        const ts=Math.min(cr*1.0,(cw-3)/Math.max(1,tw(lab,1,"cb"))),pw=Math.min(cw-1.5,tw(lab,ts,"cb")+cr*0.7);P.path(rr(cx-pw/2,pY-cr,pw,2*cr,cr),{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,pY+ts*0.36,lab,{s:ts,f:"cb",align:"c"})}
+      else{P.circ(cx,pY,cr,{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,pY+cr*0.38,lab,{s:cr*1.05,f:"cb",align:"c"})}}
+    if(k.red){P.circ(cx,bY,cr,{fill:INK,stroke:"#fff",lw:0.7});P.text(cx,bY+cr*0.38,"B",{s:cr*0.95,f:"cb",align:"c",fill:"#fff"})}}
   // brackets per XD under wall
   /* labels are staggered onto extra rows (with a thin leader line) so neighbouring labels never overlap */
   const rowEnd=[];mains.forEach((m,mi)=>{const [a,b]=m.cols==="-"?[1,0]:m.cols.split("-").map(Number);const col=PAL[mi%PAL.length][0],x1=g.colX(a-1)+2,x2=g.colX((b||a))-2,y=g.yb+12;P.line(x1,y,x2,y,{stroke:col,lw:2.2});P.line(x1,y-4,x1,y,{stroke:col,lw:1});P.line(x2,y-4,x2,y,{stroke:col,lw:1});
@@ -1180,8 +1183,8 @@ function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.ru
   const NX=770,NW=CX1-NX;let y=notes(P,NX,112,NW,"Data Requirements",[
     k.portc>1?`${k.portc} ports per column (${fmt(k.pxc)} px per column exceeds one port).`:`${k.d} ${k.tk==="GP"?"full panels":"tiles"}${k.e?` + ${k.e} half panel${k.e>1?"s":""}`:""} per port, one column per XD output (${fmt(k.pxc)} px of ${fmt(k.cap)}).`,
     `${k.runs} main runs${k.red?` and ${k.bruns} backup runs`:""} across ${k.xdm+k.xdb} XD boxes.`,
-    "Data enters at the bottom LED panel of each column and runs up.",
-    k.red?"Backup line from the paired XD connects to the top panel of the same column, closing the loop.":"No redundancy: a cut line drops the panels above it.",
+    k.flown?"Flown wall: primary data enters at the top LED panel of each column and runs down.":"Ground wall: primary data enters at the bottom LED panel of each column and runs up.",
+    k.red?`Backup line from the paired XD connects to the ${k.flown?"bottom":"top"} panel of the same column, closing the loop.`:`No redundancy: a cut line drops the panels ${k.flown?"below":"above"} it.`,
     "SX40 to XD trunks are 10G: Cat6A copper or fiber.","Label every run at both ends: wall, XD, port."]);
   y+=8;P.text(NX,y,"Legend",{s:10,f:"cb"});P.line(NX,y+5,CX1,y+5,{stroke:INK,lw:0.8});y+=20;
   mains.forEach((m,mi)=>{swatch(P,NX,y,PAL[mi%PAL.length][0],PAL[mi%PAL.length][1]);P.text(NX+24,y,`${m.name} main, output ${m.out}${k.red?`  |  ${xs[xs.indexOf(m)+1].name} backup, output ${xs[xs.indexOf(m)+1].out}`:""}`,{s:7.6,f:"m"});y+=14});

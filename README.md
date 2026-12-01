@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.21** (shown in the app header).
+Current version: **2.22** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -36,6 +36,10 @@ This repository is public, so **Encore SOP values, the Encore ballast table and 
 official spec sheet are not built in**. Load your private data file in **Rules and Settings > Device data file**.
 It stays on that device and is never uploaded. Until it is loaded, ballast, most weights, rigging, shipping and the
 Encore SOP checks show as **missing** – the app never guesses a value.
+
+## Data direction
+
+Primary data enters at the **bottom** of each column on ground walls and runs up; on **flown** walls it enters at the **top** and runs down. The redundant backup loop connects to the opposite end of the same column.
 
 ## Curve Designer (curved walls)
 
