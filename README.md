@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.19** (shown in the app header).
+Current version: **2.20** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -103,9 +103,10 @@ iCloud Drive, OneDrive, Google Drive or Dropbox. The **Sync across devices** box
 
 - Values come **only** from official ROE/Brompton spec sheets and Encore SOP values. Nothing is estimated.
 - **Built in now:**
-  - **ROE Graphite GP2.6** (SMD 1515 version, from the ROE Graphite spec sheet): full panel 500 × 1000 × 80 mm, 9 kg,
-    192 × 384 px, 320 W max / 160 W average, max hanging 12, max stacking 6; half panel 500 × 500 × 80 mm, 5.2 kg,
-    192 × 192 px, 160 W / 80 W, max hanging 24, max stacking 12.
+  - **ROE Graphite GP2.6 (4 in 1)** (SMD 1515 Black 4 in 1 common anode; ROE Graphite product page and brochure,
+    March 2026): full panel 500 × 1000 × 80 mm, 8.6 kg (18.96 lb), 192 × 384 px, 250 W max / 125 W average,
+    max hanging 12, max stacking 6; half panel 500 × 500 × 80 mm, 5.1 kg (11.24 lb), 192 × 192 px, 125 W / 62 W,
+    max hanging 24, max stacking 12. ROE lists curving as concave 3°/5°, 0°, convex 3°/5°.
   - **Brompton SX40** processor (from the ROE SX40 spec sheet), shown for reference.
 - **Still missing:** ROE Diamond DM2.6 and Black Pearl BP2V2 (waiting for their official spec sheets).
 - To use your own values: in the **Panel data** section tap **Download blank data template**, fill in the

@@ -247,7 +247,7 @@ body.bmode main,body.bmode header.top{display:none!important}
       <h2>Wall inputs</h2>
       <div class="form" id="wform">
         <label class="r1">Wall name<select id="f_nameSel" aria-label="Wall name"><option>House Left</option><option>Upstage Center</option><option>House Right</option><option>Delay 1</option><option>Delay 2</option><option value="">Custom name...</option></select><input id="f_name" placeholder="Type a custom wall name" style="margin-top:6px"></label>
-        <label class="r1">LED tile<select id="f_t"><option value="GP">ROE Graphite GP2.6</option><option value="DM">ROE Diamond DM2.6 (500x500)</option><option value="BP">ROE Black Pearl BP2V2 2.8 (500x500)</option></select></label>
+        <label class="r1">LED tile<select id="f_t"><option value="GP">ROE Graphite GP2.6 (4 in 1)</option><option value="DM">ROE Diamond DM2.6 (500x500)</option><option value="BP">ROE Black Pearl BP2V2 2.8 (500x500)</option></select></label>
         <label class="r1">Support<select id="f_sup"><option value="gs">Ground supported</option><option value="fly">Flown (truss + motors)</option></select></label>
         <input id="f_qty" type="hidden" value="1">
         <label class="r1">Enter wall by<select id="f_mode"><option value="tiles">Panel count</option><option value="dims">Dimensions</option></select></label>
@@ -423,7 +423,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.19";
+const APP_VERSION="2.20";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -432,9 +432,11 @@ const DSEC=k=>(DATA&&DATA[k]&&typeof DATA[k]==="object")?DATA[k]:null;
 const HAVE={encore:!!DSEC("encore"),ref:!!DSEC("reference")};
 const EC=(DSEC("encore")&&DSEC("encore").calc)||{};
 const ECN=k=>NUM(EC[k]);
-// GP2.6 values: ROE Graphite spec sheet (GP2.6 SMD 1515): 9 kg (19.84 lb), 320 W max / 160 W avg, half 5.2 kg 160/80 W, 192 x 384 px.
-const TYPES={GP:{name:"ROE Graphite GP2.6",h:1,pxw:192,pxh:384,wt:19.84,w:320,wa:160,hw:160,hwa:80,item:"ROE LED Panel GP 2.6 500x1000 Batch 1",maxStack:null,half:true,eng:true},DM:{name:"ROE Diamond DM2.6",h:0.5,pxw:192,pxh:192,wt:PV("DM2.6","weightKg")*2.20462,w:PV("DM2.6","powerMaxW"),wa:PV("DM2.6","powerAvgW"),item:"ROE LED Panel DM 2.6 500x500",maxStack:PV("DM2.6","maxStack")||null,specMissing:!isFinite(PV("DM2.6","weightKg")),half:false,eng:true},BP:{name:"ROE Black Pearl BP2V2",h:0.5,pxw:176,pxh:176,wt:PV("BP2V2","weightKg")*2.20462,w:PV("BP2V2","powerMaxW"),wa:PV("BP2V2","powerAvgW"),item:"ROE LED Panel BP2V2 2.84 500x500",maxStack:PV("BP2V2","maxStack")||null,specMissing:!isFinite(PV("BP2V2","weightKg")),half:false,eng:false}};
-const DEF_RULES={trOver:1,mInset:1.5,pw:0.5,fh:1,hh:0.5,ppw:192,pfh:384,phh:192,cpbk:6,pf:0.8,volts:208,amps:20,sxmax:9000000,sxw:4096,sxh:2160,wf:19,wh:11.46,distro:24,mUtil:NaN,maxSpan:NaN,hb2wt:NaN,hb1wt:NaN,plate:NaN,feq:NaN,ppc:NaN,clamp:NaN,maxh:NaN,boom:NaN,hbr:NaN,noeq:NaN,ppcDM:NaN,ppcBP:NaN,feqDM:NaN,feqBP:NaN,ppp8:NaN,maxChain:NaN,pxd:NaN,barH:NaN,clrB:NaN,clrV:NaN,brHi:NaN,brLo:NaN};
+// GP2.6 values: ROE Graphite GP2.6 (4 in 1), SMD 1515 Black 4 in 1 common anode. Source: roevisual.com/en/products/graphite and the
+// ROE Graphite brochure (Mar 13 2026): full 500x1000x80 mm, 192 x 384 px, 8.6 kg (18.96 lb), 250 W max / 125 W avg, max hang 12, max stack 6;
+// half 500x500x80 mm, 192 x 192 px, 5.1 kg (11.24 lb), 125 W / 62 W, max hang 24, max stack 12. Curving: concave 3/5, 0, convex 3/5 degrees.
+const TYPES={GP:{name:"ROE Graphite GP2.6 (4 in 1)",h:1,pxw:192,pxh:384,wt:18.96,w:250,wa:125,hw:125,hwa:62,item:"ROE LED Panel GP 2.6 500x1000 Batch 1",maxStack:null,half:true,eng:true},DM:{name:"ROE Diamond DM2.6",h:0.5,pxw:192,pxh:192,wt:PV("DM2.6","weightKg")*2.20462,w:PV("DM2.6","powerMaxW"),wa:PV("DM2.6","powerAvgW"),item:"ROE LED Panel DM 2.6 500x500",maxStack:PV("DM2.6","maxStack")||null,specMissing:!isFinite(PV("DM2.6","weightKg")),half:false,eng:true},BP:{name:"ROE Black Pearl BP2V2",h:0.5,pxw:176,pxh:176,wt:PV("BP2V2","weightKg")*2.20462,w:PV("BP2V2","powerMaxW"),wa:PV("BP2V2","powerAvgW"),item:"ROE LED Panel BP2V2 2.84 500x500",maxStack:PV("BP2V2","maxStack")||null,specMissing:!isFinite(PV("BP2V2","weightKg")),half:false,eng:false}};
+const DEF_RULES={trOver:1,mInset:1.5,pw:0.5,fh:1,hh:0.5,ppw:192,pfh:384,phh:192,cpbk:6,pf:0.8,volts:208,amps:20,sxmax:9000000,sxw:4096,sxh:2160,wf:18.96,wh:11.24,distro:24,mUtil:NaN,maxSpan:NaN,hb2wt:NaN,hb1wt:NaN,plate:NaN,feq:NaN,ppc:NaN,clamp:NaN,maxh:NaN,boom:NaN,hbr:NaN,noeq:NaN,ppcDM:NaN,ppcBP:NaN,feqDM:NaN,feqBP:NaN,ppp8:NaN,maxChain:NaN,pxd:NaN,barH:NaN,clrB:NaN,clrV:NaN,brHi:NaN,brLo:NaN};
 {const add=o=>{if(o&&typeof o==="object")for(const k in o){const v=NUM(o[k]);if(isFinite(v)&&k in DEF_RULES)DEF_RULES[k]=v}};add(DSEC("encore")&&DSEC("encore").rules);add(DSEC("reference")&&DSEC("reference").rules)}
 const mergeRules=r=>{const o={...DEF_RULES};if(r&&typeof r==="object")for(const k in r){if(k in o&&typeof r[k]==="number"&&isFinite(r[k]))o[k]=r[k]}return o};
 const RLAB={mUtil:"Max motor load (fraction of WLL)",maxSpan:"Max motor spacing (ft)",trOver:"Truss past wall each side (ft)",mInset:"Motor inset from truss end (ft)",hb2wt:"Hanging bar 2W weight (lb)",hb1wt:"Hanging bar 1W weight (lb)",plate:"Ballast plate (lb)",feq:"GP2.6 full-panel equiv. per 20 A circuit",feqDM:"DM2.6 panels per 20 A circuit (verify)",feqBP:"BP2V2 panels per 20 A circuit (verify)",ppcDM:"DM2.6 panels per case (verify)",ppcBP:"BP2V2 panels per case (verify)",cpbk:"Circuits per Socapex breakout",ppp8:"Pixels per 1G port at 8-bit 60 Hz",maxChain:"Max XDs per SX40 output (chained)",pf:"Continuous load limit (fraction of breaker)",pxd:"Ports per XD",ppc:"Full panels per case",clamp:"Rear clamps per brace per m",wh:"GP half panel weight (lb)",boom:"SOP boom threshold (m)",hbr:"SOP horizontal bracing (m)",maxh:"SOP max ground height (m)",noeq:"SOP height needing a lift (m)",clrB:"SOP clearance behind for boom (ft)",clrV:"SOP distance from venue wall (ft)",brHi:"SOP brace spacing above boom height (m)",brLo:"SOP brace spacing below boom height (m)",barH:"Hanging bar height (m)"};
@@ -731,14 +733,14 @@ function renderPow(){const w=S.walls[S.sel],k=calc(w),R=S.rules,cs=powerPlan(k),
    cs.map(x=>`<tr><td><b>${x.n}</b></td><td>Breakout ${x.soc}, ckt ${x.pos}</td><td>${x.cols}</td><td class="n">${x.full}${T.half?" full":""}${x.half?" + "+x.half+" half":""}</td><td class="n">${fmt(x.w)}</td><td class="n">${x.a.toFixed(1)}</td><td>${bar(x.a/lim)}</td></tr>`).join("")+`</tbody>`;
   const pd=[["Motion Labs 24-way 208 V distro",`${k.circ} of ${R.distro*k.dist} channels`,k.dist],["19-pin Socapex runs to wall","Length by site",k.brk],["Socapex to TRUE1 breakouts",`${R.cpbk} circuits each`,k.brk],["TRUE1 10 m feeds","One per circuit, power enters at the top",k.circ],["TRUE1 0.65 m jumpers","Panel to panel down each circuit",k.tj]];
   $("pdT").innerHTML=`<thead><tr><th>Item</th><th>Note</th><th class="n">Qty</th></tr></thead><tbody>`+pd.map(r=>`<tr><td>${r[0]}</td><td class="note">${r[1]}</td><td class="n"><b>${r[2]}</b></td></tr>`).join("")+`</tbody>`;
-  $("powN").textContent=`${T.name}: ${T.w} W max / ${T.wa} W average per ${T.half?"full ":""}panel${T.half?`, ${T.hw} W max per half (verify)`:""}, from ROE specs. Limit ${k.perCirc} ${T.half?"full-panel equivalents":"panels"} per circuit (Rules). Load bar turns orange above 80% and red above the ${lim.toFixed(0)} A continuous limit.`;
+  $("powN").textContent=`${T.name}: ${T.w} W max / ${T.wa} W average per ${T.half?"full ":""}panel${T.half?`, ${T.hw} W max per half`:""}, from ROE specs. Limit ${k.perCirc} ${T.half?"full-panel equivalents":"panels"} per circuit (Rules). Load bar turns orange above 80% and red above the ${lim.toFixed(0)} A continuous limit.`;
 }
 /* ===== Encore LED Video Wall Calculator (company workbook logic) ===== */
 const EBT=(DSEC("encore")&&DSEC("encore").ballastTable)||null;
 function eBal(tk,c,tot){const t=EBT&&EBT[tk];if(!t||!c||!tot||tot>12)return null;const lbper=tot<=8?t.eo[tot]:t.ev[tot],skis=tot>8?c:Math.ceil(c/2);return{lb:lbper*skis,lbper,skis,every:tot>8,tot}}
 const ECOLS=(DSEC("encore")&&DSEC("encore").true1ColumnsPerRun)||null;
 // Built-in item weights only where taken from official spec sheets: GP2.6 9 kg, GP2.6 half 5.2 kg (ROE Graphite sheet), SX40 7.5 kg (ROE SX40 sheet).
-const EKG={gpF:9,gpH:5.2,sx:7.5,...((DSEC("encore")&&DSEC("encore").itemWeightsKg)||{}),...((DSEC("reference")&&DSEC("reference").itemWeightsKg)||{})};
+const EKG={gpF:8.6,gpH:5.1,sx:7.5,...((DSEC("encore")&&DSEC("encore").itemWeightsKg)||{}),...((DSEC("reference")&&DSEC("reference").itemWeightsKg)||{})};
 const ru=v=>Math.ceil(v-1e-9),ceilTo=(v,m)=>m?Math.ceil(v/m-1e-9)*m:v;
 function encore(w,k){
   if(k.tk==="BP"||!k.c)return{na:true};if(!EBT||!ECOLS||!HAVE.encore)return{na:true,need:true};const OV=1+ECN("overage"),P10=ECN("packDM"),P6=ECN("packGP"),P12=ECN("packHalf"),T115=1+ECN("true1Overage"),SKA=ECN("everySkiAbove"),MAXR=ECN("maxHalfRows");
