@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.15** (shown in the app header).
+Current version: **2.16** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -36,6 +36,25 @@ This repository is public, so **Encore SOP values, the Encore ballast table and 
 official spec sheet are not built in**. Load your private data file in **Rules and Settings > Device data file**.
 It stays on that device and is never uploaded. Until it is loaded, ballast, most weights, rigging, shipping and the
 Encore SOP checks show as **missing** – the app never guesses a value.
+
+## Curve Designer (curved walls)
+
+In **Wall Designer**, the **Curve Designer** box under the wall inputs bends a wall without changing its pixel canvas.
+
+- **Wall geometry:** Flat, Concave, Convex or Custom. Angles are the turn between two neighbouring 500 mm columns
+  (20 columns have 19 connections): 0°, ±3° or ±5°. Positive is concave (the ends come toward the audience).
+- **Custom:** tap connections in the plan view to select them, then tap an angle. Tools: Apply all, Apply range,
+  Mirror, Reverse curve, Reset to flat.
+- **Dimensions:** developed width, chord width, overall width, curve depth, angular sweep, nominal radius and sagitta
+  (uniform curves), pixel canvas. Example: 20 columns at 3° = 31.33 ft chord, 4.20 ft deep, 31.33 ft radius, 57°.
+- **Find a curve that fits:** enter an opening width, a maximum depth and/or a target radius; the app lists
+  column-and-angle options that fit (lock or unlock the panel count) and **Use** applies one.
+- The dashboard wall schedule shows the shape, chord and depth. The drawing set adds a
+  **Curve Plan And Connection Schedule** sheet for each curved wall, and the content guide notes the curve.
+- **Engineering Review Required:** curved walls are geometry only. The flat-wall ballast table, brace and SOP checks
+  do not approve a curve, so every curved wall shows a critical "Engineering Review Required" check. The ±3° and ±5°
+  settings are proposed options; confirm ROE's limits for the panel and get Encore approval. Curving hardware,
+  curved-wall ballast and rigging points will be added when approved data is available.
 
 ## LED Media Content Creation Guide
 

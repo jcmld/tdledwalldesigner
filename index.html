@@ -114,6 +114,7 @@ td input{min-height:36px;padding:4px 6px;text-align:right;width:72px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .scroll{overflow-x:auto}
 @media(max-width:860px){.hero,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cdims{grid-template-columns:1fr 1fr}.cdims b{font-size:17px}.cform{grid-template-columns:1fr}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr.cat{padding-block:4px}.stack tr.cat td{padding-inline-start:0}.stack tr.cat td::before{display:none}.fig{min-height:280px}}
 @media(prefers-reduced-motion:no-preference){.fig rect.led{transition:fill .3s}}
 
@@ -122,6 +123,16 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,h3,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #tdTop{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:52px}
+.cform{grid-template-columns:minmax(180px,260px) 1fr;align-items:end}.cang .lbl{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{min-width:52px;padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.cfig{margin-top:12px}.cplan{width:100%;height:auto;display:block}.cplan .cpl{font-size:11px;letter-spacing:.12em;fill:var(--mute)}.cplan .ccab{stroke:#4d7cff;stroke-linecap:butt}
+.cplan .cchord{stroke:var(--mute);stroke-dasharray:4 4;stroke-width:1}.cplan .cj{fill:var(--panel,#1c2128);stroke:var(--mute);stroke-width:1.5;cursor:pointer}.cplan .cj.cc{stroke:#f0a43a}.cplan .cj.cv{stroke:#38bdf8}
+.cplan .cj.csel{fill:var(--acc);stroke:#fff;stroke-width:2}.cplan .cjl{font-size:10px;fill:var(--mute)}
+.ctools{gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.crange{display:inline-flex;gap:6px;align-items:center}.crange input{width:64px;min-height:36px}
+.cdims{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}.cdims>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.cdims small{display:block;color:var(--mute);font-size:12px}.cdims b{display:block;font-size:20px;margin:2px 0}.cdims span{font-size:12px;color:var(--mute)}
+.cwarn{border-left:4px solid #e5484d;background:rgba(229,72,77,.1);padding:10px 12px;border-radius:6px;margin:12px 0 0}
+.cfind{margin-top:10px}.cfind summary{cursor:pointer;font-weight:600}.cklbl{display:flex!important;gap:8px;align-items:center}.cklbl input{width:auto;min-height:0}
+.csched{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.csched span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}.csched span.cc{border-color:#f0a43a}.csched span.cv{border-color:#38bdf8}.csched small{color:var(--mute)}
 .cgrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.cgrow.off{opacity:.55}.cgrow .cgn{width:20px;color:var(--mute);font-size:13px;text-align:right}.cgrow .cgt{flex:1;min-width:0;display:flex;flex-direction:column}.cgrow .cgt small{color:var(--mute)}.cgrow select{width:auto;min-width:150px}#tdTop #tdSync.pri{background:var(--acc);border-color:var(--acc);color:#fff}#tdTop .tlogo{width:36px;height:36px;flex:none;display:block;border-radius:8px}#tdTop .tproj{display:flex;flex-direction:column;flex:1 1 220px}#tdTop h1{font-size:17px;font-weight:700}#tdTop small{color:var(--mute);font-size:12px}
 button.sm,.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--pan2);color:var(--ink);min-height:32px;padding:4px 10px;cursor:pointer;font:inherit}.seg button.on{background:var(--acc);color:#fff}
@@ -260,6 +271,7 @@ body.bmode main,body.bmode header.top{display:none!important}
       <p class="note">Ballast is calculated from the tile count and height using the Encore ballast table, then divided across braces (one per column by default). Leave it blank for auto; type a number only to override it with an engineered value.</p>
       <div class="row"><button class="btn" id="dup">Duplicate wall</button><button class="btn" id="del">Delete wall</button></div>
     </div>
+    <div class="card" id="curveCard"><h2>Curve Designer</h2><div id="curve"></div></div>
     <div class="card">
       <h2>SOP checks</h2>
       <ul class="checks" id="checks"></ul>
@@ -409,7 +421,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.15";
+const APP_VERSION="2.16";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -455,6 +467,7 @@ function calc(w){
       K.gacP=r.att==="gac"?K.hb2*2+K.hb1:0;K.shkP=K.gacP;for(const t of TORDER){K["t10_"+t]=r.tk===t?r.sec.a:0;K["t8_"+t]=r.tk===t?r.sec.b:0;K["t5_"+t]=r.tk===t?r.sec.c:0}}}
   else{K.hb2=K.hb1=0}
   for(const key of ["mot_h","mot_o","mot_t","lc","mctl","mcab","gac6","shk58","gacP","shkP",...TORDER.flatMap(t=>["t10_"+t,"t8_"+t,"t5_"+t])])if(K[key]==null)K[key]=0;
+  K.w=w;
   return K;
 }
 /* ===== Flown walls: truss + motor engine ===== */
@@ -505,7 +518,87 @@ function dataMissing(k){const L=[];
   if(!HAVE.ref)L.push(["f","Reference data not loaded: truss tables, Brompton port limits, case sizes and unverified panel values are missing."]);
   if(k.T.specMissing)L.push(["f",`${k.T.name} spec sheet values (weight, power, stacking) are missing. Add them to the device data file from the official ROE spec sheet.`]);
   return L}
-function checks(k){
+/* ===== Curve Designer (v2.16): curved LED walls. Geometry only.
+   An angle is the turn between two neighbouring 500 mm cabinet columns; c columns have c-1 connections.
+   Positive = concave (the ends come toward the audience), negative = convex.
+   The 0, +/-3 and +/-5 degree settings are the owner's proposed Encore options. ROE's limits per product and
+   Encore approval still apply, so every curved wall is flagged "Engineering Review Required". ===== */
+const CANG=[-5,-3,0,3,5],CPW=0.5;
+function curveJ(w){const c=Math.max(0,Math.round(n(w.c)));const J=(Array.isArray(w.jang)?w.jang:[]).slice(0,Math.max(0,c-1)).map(a=>CANG.includes(+a)?+a:0);const pad=w.geo==="concave"?Math.abs(w.cang||3):w.geo==="convex"?-Math.abs(w.cang||3):0;while(J.length<c-1)J.push(pad);return J}
+function isCurved(w){return curveJ(w).some(a=>a)}
+function curveGeo(w){const c=Math.max(0,Math.round(n(w.c))),J=curveJ(w);let x=0,y=0,h=0;const V=[[0,0]],cab=[];
+  for(let i=0;i<c;i++){const x2=x+CPW*Math.cos(h),y2=y+CPW*Math.sin(h);cab.push({col:i+1,a:[x,y],b:[x2,y2]});V.push([x2,y2]);x=x2;y=y2;if(i<c-1)h-=J[i]*Math.PI/180}
+  const A=V[0],B=V[V.length-1],ang=Math.atan2(B[1]-A[1],B[0]-A[0]),co=Math.cos(-ang),si=Math.sin(-ang),mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;
+  const T=p=>[(p[0]-mx)*co-(p[1]-my)*si,-((p[0]-mx)*si+(p[1]-my)*co)];
+  const v=V.map(T),cb=cab.map(o=>{const a=T(o.a),b=T(o.b);return{col:o.col,a,b,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,rot:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI}});
+  const xs=v.map(p=>p[0]),ys=v.map(p=>p[1]),net=J.reduce((a,b)=>a+b,0),abs=J.reduce((a,b)=>a+Math.abs(b),0),u=J.length&&J.every(a=>a===J[0]&&a)?J[0]:0;
+  const R_=u?CPW/(2*Math.sin(Math.abs(u)*Math.PI/360)):null;
+  return{c,J,v,cab:cb,dev:c*CPW,chord:Math.hypot(B[0]-A[0],B[1]-A[1]),over:c?Math.max(...xs)-Math.min(...xs):0,depth:c?Math.max(...ys)-Math.min(...ys):0,net,abs,uni:u,R:R_,
+    kind:!J.some(a=>a)?"Flat":u>0?"Concave":u<0?"Convex":J.every(a=>a>=0)?"Concave (custom)":J.every(a=>a<=0)?"Convex (custom)":"Serpentine / custom"}}
+function curveLabel(w){if(!isCurved(w))return"Flat";const g=curveGeo(w);return g.uni?`${g.kind} ${Math.abs(g.uni)}°`:g.kind}
+const curveLabelP=w=>curveLabel(w).replace("°"," deg");
+const ftS=m=>`${(m*3.28084).toFixed(2)} ft`;
+/* plan view: upstage at top, audience at bottom */
+function curveSVG(w,sel){const g=curveGeo(w);if(!g.c)return"";const W=760,pad=36,xs=g.v.map(p=>p[0]),ys=g.v.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const u0=Math.min((W-2*pad)/Math.max(x1-x0,0.5),(300-2*pad-30)/Math.max(y1-y0,0.25)),H=Math.max(150,Math.min(300,(y1-y0)*u0+2*pad+40)),u=Math.min((W-2*pad)/Math.max(x1-x0,0.5),(H-2*pad-30)/Math.max(y1-y0,0.25)),ox=W/2-(x0+x1)/2*u,oy=(H-30)/2-(y0+y1)/2*u,X=p=>ox+p[0]*u,Y=p=>oy+p[1]*u;
+  let o=`<svg viewBox="0 0 ${W} ${H}" class="cplan" role="img" aria-label="Plan view of the curved wall">`;
+  o+=`<text x="${W/2}" y="16" text-anchor="middle" class="cpl">UPSTAGE</text><text x="${W/2}" y="${H-8}" text-anchor="middle" class="cpl">AUDIENCE</text>`;
+  if(g.chord>0&&isCurved(w))o+=`<line x1="${X(g.v[0])}" y1="${Y(g.v[0])}" x2="${X(g.v[g.v.length-1])}" y2="${Y(g.v[g.v.length-1])}" class="cchord"/>`;
+  const tk=Math.max(3,Math.min(10,0.09*u));
+  g.cab.forEach(cb=>{o+=`<line x1="${X(cb.a)}" y1="${Y(cb.a)}" x2="${X(cb.b)}" y2="${Y(cb.b)}" class="ccab" stroke-width="${tk}"/>`});
+  const show=g.c<=80;g.J.forEach((a,i)=>{const p=g.v[i+1],cls=a>0?"cj cc":a<0?"cj cv":"cj";const r=Math.max(4,Math.min(9,0.16*u));
+    o+=`<circle cx="${X(p)}" cy="${Y(p)}" r="${r}" class="${cls}${sel&&sel.has(i)?" csel":""}" data-j="${i}"><title>Connection ${i+1} (columns ${i+1}-${i+2}): ${a>0?"+":""}${a}°</title></circle>`;
+    if(show&&a&&u*CPW>18)o+=`<text x="${X(p)}" y="${Y(p)-r-4}" text-anchor="middle" class="cjl">${a>0?"+":""}${a}</text>`});
+  return o+"</svg>"}
+let CSEL=new Set(),CANGSEL=3;
+function renderCurve(){const el=$("curve");if(!el)return;const w=S.walls[S.sel];if(!w){el.innerHTML="";return}const k=calc(w),g=curveGeo(w),geo=w.geo||(isCurved(w)?"custom":"flat");
+  if(!g.c){el.innerHTML=`<p class="note">Enter panel columns to design a curve.</p>`;return}
+  const chip=(a,on)=>`<button class="chip${on?" on":""}" data-a="${a}">${a>0?"+":""}${a}°</button>`;
+  const dims=[["Developed width",ftS(g.dev),`${g.dev.toFixed(2)} m, total of all cabinets`],["Chord width",ftS(g.chord),`${g.chord.toFixed(2)} m, end to end`],["Overall width",ftS(g.over),`${g.over.toFixed(2)} m, widest point`],
+    ["Curve depth (LED face)",ftS(g.depth),`${g.depth.toFixed(2)} m`],["Angular sweep",`${Math.abs(g.net)}°`,g.abs!==Math.abs(g.net)?`${g.abs}° of turns in total`:"total change in direction"],
+    ["Nominal radius",g.R?ftS(g.R):"N/A",g.R?`${g.R.toFixed(2)} m, uniform curve`:"uniform curves only"],["Sagitta",g.R?ftS(g.depth):"N/A",g.R?"depth relative to the chord":"uniform curves only"],["Pixel canvas",`${k.pxw} x ${k.pxh}`,"unchanged by the curve"]];
+  el.innerHTML=`<div class="form cform">
+    <label>Wall geometry<select id="cgeo"><option value="flat">Flat</option><option value="concave">Concave</option><option value="convex">Convex</option><option value="custom">Custom (each connection)</option></select></label>
+    <div class="cang"><span class="lbl">Angle per connection</span><div class="chips">${geo==="custom"?CANG.map(a=>chip(a,a===CANGSEL)).join(""):[3,5].map(a=>chip(a,Math.abs(w.cang||3)===a&&geo!=="flat")).join("")}</div></div>
+  </div>
+  ${isCurved(w)?`<p class="cwarn"><b>Engineering Review Required.</b> Curved walls are geometry only for now. The flat-wall ballast table, brace spacing and SOP checks do not apply. Confirm the curve limits for ${esc(k.T.name)} with ROE and get Encore approval before building.</p>`:""}
+  <div class="fig cfig">${curveSVG(w,CSEL)}</div>
+  ${geo==="custom"?`<p class="note">Tap connections in the plan to select them (tap again to unselect), then tap an angle above. ${CSEL.size?`<b>${CSEL.size} selected.</b>`:""}</p>`:""}
+  <div class="row ctools"><button class="btn sm" id="cAll">Apply all</button>
+    <span class="crange">Range <input id="cFrom" type="number" min="1" max="${g.c-1}" value="1" aria-label="From connection"> to <input id="cTo" type="number" min="1" max="${g.c-1}" value="${g.c-1}" aria-label="To connection"> <button class="btn sm" id="cRange">Apply range</button></span>
+    <button class="btn sm" id="cMirror">Mirror</button><button class="btn sm" id="cRev">Reverse curve</button><button class="btn sm" id="cReset">Reset to flat</button></div>
+  <div class="cdims">${dims.map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><span>${c}</span></div>`).join("")}</div>
+  <details class="cfind"><summary>Find a curve that fits (target width, depth or radius)</summary>
+    <div class="form" style="margin-top:8px"><label>Opening width (ft)<input id="tW" type="number" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 40"></label><label>Max depth (ft)<input id="tD" type="number" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 5"></label>
+      <label>Target radius (ft)<input id="tR" type="number" min="0" step="0.5" inputmode="decimal" placeholder="optional"></label><label class="cklbl"><input type="checkbox" id="tLock" checked> Lock panel count (${g.c} columns)</label></div>
+    <div class="row"><button class="btn sm pri" id="tGo">Find options</button></div><div id="tOut"></div></details>
+  ${isCurved(w)?`<details class="cfind"><summary>Connection angle schedule (${g.J.length} connections)</summary><div class="csched">${g.J.map((a,i)=>`<span class="${a>0?"cc":a<0?"cv":""}">#${i+1} <small>col ${i+1}-${i+2}</small> <b>${a>0?"+":""}${a}°</b></span>`).join("")}</div></details>`:""}
+  <p class="note">Plan view from above, audience at the bottom. Positive angles are concave (the ends come toward the audience), negative are convex. Concept geometry only: cabinet depth, hardware offsets and the support footprint are not included.</p>`;
+  $("cgeo").value=geo;
+  const set=J=>{w.jang=J;save();all()},J=curveJ(w),ang=()=>CANGSEL;
+  $("cgeo").onchange=e=>{const v=e.target.value;w.geo=v;CSEL.clear();if(v==="flat")set(J.map(()=>0));else if(v==="concave"||v==="convex"){const a=Math.abs(w.cang||3)*(v==="convex"?-1:1);set(J.map(()=>a))}else{save();renderCurve()}};
+  el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{const a=+b.dataset.a;if(geo==="custom"){CANGSEL=a;if(CSEL.size){const K=J.slice();CSEL.forEach(i=>K[i]=a);set(K)}else renderCurve()}
+    else{w.cang=a;const sg=geo==="convex"?-1:1;if(geo==="flat")w.geo="concave";set(J.map(()=>a*sg))}});
+  el.querySelectorAll("circle[data-j]").forEach(c=>c.onclick=()=>{if(geo!=="custom"){w.geo="custom";CANGSEL=J[+c.dataset.j]||3}const i=+c.dataset.j;CSEL.has(i)?CSEL.delete(i):CSEL.add(i);save();renderCurve()});
+  const cur=()=>geo==="custom"?ang():geo==="convex"?-Math.abs(w.cang||3):geo==="flat"?0:Math.abs(w.cang||3);
+  $("cAll").onclick=()=>set(J.map(()=>cur()));
+  $("cRange").onclick=()=>{const a=Math.max(1,Math.min(J.length,+$("cFrom").value||1)),b=Math.max(1,Math.min(J.length,+$("cTo").value||J.length)),K=J.slice();for(let i=Math.min(a,b)-1;i<Math.max(a,b);i++)K[i]=cur();w.geo="custom";set(K)};
+  $("cMirror").onclick=()=>{const K=J.slice(),m=K.length;for(let i=0;i<Math.floor(m/2);i++)K[m-1-i]=K[i];w.geo="custom";set(K)};
+  $("cRev").onclick=()=>{w.geo=geo==="concave"?"convex":geo==="convex"?"concave":geo;set(J.map(a=>a?-a:0))};
+  $("cReset").onclick=()=>{w.geo="flat";CSEL.clear();set(J.map(()=>0))};
+  $("tGo").onclick=()=>{const tw_=+$("tW").value/3.28084||0,td=$("tD").value===""?Infinity:+$("tD").value/3.28084,tr=+$("tR").value/3.28084||0,lock=$("tLock").checked,opts=[];
+    const cols=lock?[g.c]:Array.from({length:160},(_,i)=>i+2);
+    for(const c of cols)for(const a of [0,3,5,-3,-5]){const gg=curveGeo({c,jang:Array(Math.max(0,c-1)).fill(a)});if(tw_&&gg.over>tw_+1e-6)continue;if(gg.depth>td+1e-6)continue;opts.push({c,a,gg})}
+    let L=opts;if(tr)L=L.filter(o=>o.gg.R).sort((p,q)=>Math.abs(p.gg.R-tr)-Math.abs(q.gg.R-tr));
+    else if(!lock){const best={};for(const o of opts)if(!best[o.a]||o.gg.over>best[o.a].gg.over)best[o.a]=o;L=[0,3,5,-3,-5].map(a=>best[a]).filter(Boolean)}
+    else L=L.sort((p,q)=>Math.abs(p.a)-Math.abs(q.a));
+    L=L.slice(0,8);const out=$("tOut");
+    if(!L.length){out.innerHTML=`<p class="note">Nothing fits with the 0°, 3° and 5° settings${lock?` at ${g.c} columns. Try unticking Lock panel count`:""}.</p>`;return}
+    out.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Columns</th><th>Angle</th><th class="n">Overall width</th><th class="n">Depth</th><th class="n">Radius</th><th class="n">Pixels wide</th><th></th></tr></thead><tbody>${L.map((o,i)=>`<tr><td>${o.c}</td><td>${o.a>0?"+":""}${o.a}° ${o.a>0?"concave":o.a<0?"convex":"flat"}</td><td class="n">${ftS(o.gg.over)}</td><td class="n">${ftS(o.gg.depth)}</td><td class="n">${o.gg.R?ftS(o.gg.R):"N/A"}</td><td class="n">${fmt(o.c*k.T.pxw)}</td><td><button class="btn sm" data-use="${i}">Use</button></td></tr>`).join("")}</tbody></table></div>`;
+    out.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const o=L[+b.dataset.use];w.c=o.c;w.cang=Math.abs(o.a)||w.cang||3;w.geo=o.a>0?"concave":o.a<0?"convex":"flat";w.jang=Array(Math.max(0,o.c-1)).fill(o.a);save();all()})}}
+function checks(k){const L0=checks0(k);if(!k.w||!isCurved(k.w)||!k.px)return L0;
+  return[["f",`Engineering Review Required: curved wall (${curveLabelP(k.w)}). The checks below are for a flat wall and do not approve this curve. Ballast, braces, bracing${k.flown?", hanging bars and rigging points":""} need an approved curved-wall configuration for ${k.T.name}.`],...L0.map(c=>c[0]==="o"?["w",c[1]+" (flat-wall check only)"]:c)]}
+function checks0(k){
   const R=S.rules,L=[];if(!k.px)return[["w","Enter columns and rows to run the checks."]];const DM_=dataMissing(k);if(k.flown&&k.rig)return[...DM_,...rigChecks(k)];L.push(...DM_);
   if(!HAVE.encore){L.push(["w","Encore SOP height, brace, bracing and ballast checks were not run (Encore values not loaded)."]);if(k.T.maxStack&&k.stackRows>k.T.maxStack)L.push(["f",`${k.stackRows} panels high is over ROE's ${k.T.maxStack}-panel stacking limit for ${k.T.name}.`]);L.push(k.pxw>R.sxw||k.pxh>R.sxh?["f",`${k.pxw} x ${k.pxh} is over the SX40 4K canvas. Split or scale.`]:["o",`Canvas ${k.pxw} x ${k.pxh} fits one SX40.`]);return L}
   if(k.oh>R.maxh)L.push(["f",`${both(k.oh)} overall is over the ${both(R.maxh)} ground-support limit. Must be flown; go through the Rigging advance.`]);
@@ -750,7 +843,7 @@ function renderShipAll(){const s=shipAll();if(!SHIPOK()){$("shipAll").innerHTML=
   `<tr class="cat"><td>Total</td><td class="n">${s.pk}</td><td>${fmt(s.m3*35.3147)} ft³ · about ${s.lf.toFixed(0)} ft of trailer (${(s.lf/53).toFixed(1)} x 53')</td><td class="n">${fmt(s.lb)}</td></tr></tbody>`;
   return s}
 
-function renderWall(){renderSpec();renderProc();renderPow();renderShip();if(typeof renderSheets==="function")renderSheets();if(typeof renderCG==="function")renderCG();const w=S.walls[S.sel],k=calc(w);
+function renderWall(){renderCurve();renderSpec();renderProc();renderPow();renderShip();if(typeof renderSheets==="function")renderSheets();if(typeof renderCG==="function")renderCG();const w=S.walls[S.sel],k=calc(w);
   {const bt=k.balT;$("f_bal").placeholder=bt?`Auto: ${fmt(bt.lb)} lb`:"Enter ballast";$("balTag").textContent=k.balAuto?(bt?`auto, ${bt.lbper} lb x ${bt.skis} skis`:"no table for this tile or height"):"override";}
   $("wname").textContent=`${w.name||"Untitled wall"}${n(w.qty)>1?" x "+n(w.qty):""}`;
   $("l_d").textContent=k.tk==="GP"?"Full panel rows":"LED tile rows";$("l_dd").textContent=k.tk==="GP"?"500 x 1000":"500 x 500";$("l_ed").textContent=`500 x 500, ${k.flown?"bottom":"top"} of wall`;$("w_e").style.display=k.T.half?"":"none";
@@ -1233,14 +1326,36 @@ function shShip(P,w,k,ctx){const E=encore(w,k),s=shipCalc(w,k,E),q=n(w.qty)||1;
   y2+=20;const it=[k.flown?`Wall weight ${fmt(E.wallLb)} lb, average power ${(E.avgW/1000).toFixed(1)} kW, ${E.amps.toFixed(1)} A per phase including 15%.`:`Encore ballast table: ${E.lbper||"NA"} lb per ski x ${E.every?k.c+" skis (every ski)":ru(k.c/2)+" skis (every other ski)"} = ${fmt(E.bal)} lb, ${E.plates} plates. Ballast used: ${fmt(k.bal)} lb (${k.balAuto?"auto":"manual override"}).`,
     `SX40 count ${E.sx}${E.fo?" with failover redundancy":""}; XD count ${E.xd}. App counts use pixel capacity per port and have no spare added.`,...E.warn];
   notes(P,X,y2,410,"Encore Calculator Notes",it)}
+function shCurve(P,w,k,ctx){const g=curveGeo(w);
+  header(P,ctx,"Curve Plan And Connection Schedule",subLine(w,k),[["Shape",curveLabelP(w),`${g.J.length} connections`],["Chord width",ftS(g.chord),`developed ${ftS(g.dev)}`],["Curve depth",ftS(g.depth),g.R?`radius ${ftS(g.R)}`:"custom curve"]]);
+  bubble(P,CX0,112,1,"Plan View","Top view, LED face, audience at the bottom  |  Scale: NTS");
+  const AX=CX0+10,AW=CX1-CX0-140,AY=140,AH=300,xs=g.v.map(p=>p[0]),ys=g.v.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const u=Math.min(AW/Math.max(x1-x0,0.5),(AH-70)/Math.max(y1-y0,0.3)),ox=AX+AW/2-(x0+x1)/2*u,oy=AY+AH/2-(y0+y1)/2*u,X=p=>ox+p[0]*u,Y=p=>oy+p[1]*u;
+  P.text(AX+AW/2,AY+8,"UPSTAGE",{s:7,f:"cm",fill:MUTE,align:"c"});P.text(AX+AW/2,AY+AH-4,"AUDIENCE",{s:7,f:"cm",fill:MUTE,align:"c"});
+  const A=g.v[0],B=g.v[g.v.length-1];P.line(X(A),Y(A),X(B),Y(B),{stroke:MUTE,lw:0.6,dash:[3,3]});
+  g.cab.forEach(cb=>P.line(X(cb.a),Y(cb.a),X(cb.b),Y(cb.b),{stroke:LED1,lw:Math.max(2,Math.min(6,0.08*u))}));
+  const lab=g.c<=60&&u*CPW>14;g.J.forEach((a,i)=>{const p=g.v[i+1];P.circ(X(p),Y(p),Math.max(1.8,Math.min(3.2,0.05*u)),{fill:"#fff",stroke:a?RED:INK,lw:0.8});
+    if(lab&&a)P.text(X(p),Y(p)-6,`${i+1}: ${a>0?"+":""}${a}`,{s:5.8,f:"cm",fill:INK,align:"c"})});
+  const dy=Math.max(Y(A),Y(B))+22;P.line(X(A),dy,X(B),dy,{stroke:RED,lw:0.7});P.line(X(A),dy-4,X(A),dy+4,{stroke:RED,lw:0.7});P.line(X(B),dy-4,X(B),dy+4,{stroke:RED,lw:0.7});
+  P.text((X(A)+X(B))/2,dy-4,`Chord ${ftIn2(g.chord)}`,{s:7.6,f:"cb",fill:RED,align:"c"});
+  if(g.depth>0.01){const dx=X([x1,0])+18;P.line(dx,Y([0,y0]),dx,Y([0,y1]),{stroke:RED,lw:0.7});P.line(dx-4,Y([0,y0]),dx+4,Y([0,y0]),{stroke:RED,lw:0.7});P.line(dx-4,Y([0,y1]),dx+4,Y([0,y1]),{stroke:RED,lw:0.7});P.text(dx+6,(Y([0,y0])+Y([0,y1]))/2+3,`Depth ${ftIn2(g.depth)}`,{s:7.6,f:"cb",fill:RED})}
+  bubble(P,CX0,470,2,"Curve Dimensions","");
+  tbl(P,CX0,488,[{h:"Measurement",w:150},{h:"Imperial",w:90,a:"r",f:"m"},{h:"Metric",w:80,a:"r",f:"m"}],[["Developed width",ftIn2(g.dev),`${g.dev.toFixed(2)} m`],["Chord width",ftIn2(g.chord),`${g.chord.toFixed(2)} m`],["Overall width",ftIn2(g.over),`${g.over.toFixed(2)} m`],
+    ["Curve depth (LED face)",ftIn2(g.depth),`${g.depth.toFixed(2)} m`],["Nominal radius",g.R?ftIn2(g.R):"N/A",g.R?`${g.R.toFixed(2)} m`:"custom"],["Angular sweep",`${Math.abs(g.net)} deg`,g.abs!==Math.abs(g.net)?`${g.abs} deg turns`:""],["Pixel canvas",`${k.pxw} x ${k.pxh}`,"unchanged"]],{rh:14,s:7.6});
+  bubble(P,CX0+350,470,3,"Connection Angle Schedule","For the install crew  |  + concave, - convex");
+  const per=Math.ceil(g.J.length/3)||1,cols=[];for(let c=0;c<3;c++)cols.push(g.J.slice(c*per,(c+1)*per).map((a,i)=>[String(c*per+i+1),`${c*per+i+1}-${c*per+i+2}`,`${a>0?"+":""}${a} deg`]));
+  const rh=Math.max(7,Math.min(13,170/Math.max(1,per)));cols.forEach((rows,c)=>{if(rows.length)tbl(P,CX0+350+c*120,488,[{h:"#",w:22},{h:"Columns",w:48},{h:"Angle",w:42,a:"r",f:"m"}],rows,{rh,s:Math.min(7.2,rh*0.62)})});
+  notes(P,CX1-250,470,240,"Engineering Review Required",["Concept geometry only. Cabinet depth, hardware offsets, support footprint and structural values are not included.",
+    `Confirm the curve limits for ${k.T.name} with ROE and get Encore approval for the curving hardware, ballast, bracing${k.flown?", hanging bars and rigging points":""} before building.`,"Pixel canvas is the same as the flat wall. Content is made flat; the wall bends it."])}
 const WALLSHEETS=[["Overview",shOverview],["Data Wiring",shData],["Power Wiring",shPower],["Calculator Summary",shSummary],["Structure And SOP",shSOP],["Shipping And Encore Calculator",shShip]];
 function buildSet(walls,noLay){walls=walls.filter(w=>calc(w).px);const LAY=noLay?null:layoutData(),G=LAY?3:2;const pages=[],index=[["G-001","Cover, wall schedule and sheet index"]];if(LAY)index.push(["G-002","Screen layout"]);
-  const tt=(w,t,j)=>j===4&&w.sup==="fly"?"Rigging Plan And SOP":t;walls.forEach((w,i)=>WALLSHEETS.forEach(([t],j)=>index.push([`L-${i+1}${String(j+1).padStart(2,"0")}`,`${w.name||"Wall"} - ${tt(w,t,j)}`])));
+  const tt=(w,t,j)=>j===4&&w.sup==="fly"?"Rigging Plan And SOP":t,shs=w=>isCurved(w)?[...WALLSHEETS.slice(0,1),["Curve Plan And Connection Schedule",shCurve],...WALLSHEETS.slice(1)]:WALLSHEETS,tt2=(w,t,j)=>isCurved(w)&&j>1?tt(w,t,j-1):isCurved(w)&&j===1?t:tt(w,t,j);
+  walls.forEach((w,i)=>shs(w).forEach(([t],j)=>index.push([`L-${i+1}${String(j+1).padStart(2,"0")}`,`${w.name||"Wall"} - ${tt2(w,t,j)}`])));
   const total=index.length;
   pages.push(()=>{const P=mk();frame(P);const ctx={code:"G-001",idx:1,total,title:"Cover and Sheet Index",wallLabel:walls.length>1?`${walls.length} wall types`:wallLabel(walls[0]||{})};shCover(P,walls,ctx,index);titleBlock(P,ctx);return P.D});
   if(LAY)pages.push(()=>{const P=mk();frame(P);const ctx={code:"G-002",idx:2,total,title:"Screen Layout",wallLabel:S.proj||"Project"};shLayout(P,LAY,ctx);titleBlock(P,ctx);return P.D});
-  walls.forEach((w,i)=>WALLSHEETS.forEach(([t,fn],j)=>pages.push(()=>{const P=mk(),k=calc(w);frame(P);const ctx={code:`L-${i+1}${String(j+1).padStart(2,"0")}`,idx:pages.length,total,title:tt(w,t,j),wallLabel:wallLabel(w)};
-    ctx.idx=G+i*WALLSHEETS.length+j;fn(P,w,k,ctx);titleBlock(P,ctx);return P.D})));
+  let run=G-1;walls.forEach((w,i)=>shs(w).forEach(([t,fn],j)=>{const idx=++run;pages.push(()=>{const P=mk(),k=calc(w);frame(P);const ctx={code:`L-${i+1}${String(j+1).padStart(2,"0")}`,idx,total,title:tt2(w,t,j),wallLabel:wallLabel(w)};
+    fn(P,w,k,ctx);titleBlock(P,ctx);return P.D})}));
   return pages}
 /* ---- renderers ---- */
 const hex2=c=>{let h=c.replace("#","");if(h.length===3)h=h.split("").map(x=>x+x).join("");return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255]};
@@ -1340,7 +1455,8 @@ function cgWall(P,pg,tot,w){const k=calc(w),[cw,ch]=canvasOf(w,k),ar=cw/ch,wFt=k
   const facts=[["SCREEN SIZE",`${ftIn2(k.wm)} x ${ftIn2(k.led)}`],["METRIC",`${k.wm.toFixed(2)} x ${k.led.toFixed(2)} m`],["ASPECT RATIO",`${ar.toFixed(2)} : 1`],["PIXEL CANVAS",`${cw} x ${ch}`]];
   const fw=(GW-84-3*12)/4;facts.forEach(([a,b],i)=>{const x=42+i*(fw+12);cgCard(P,x,143,fw,54);cgSp(P,x+12,161,a,{s:5.8,f:"is",fill:CG.grey,tr:1});P.text(x+12,183,b,{s:cgFit(b,12.5,fw-24,"is"),f:"is",fill:CG.navy})});
   if(n(w.cgW)||n(w.cgH))P.text(42,214,`Content canvas set for this show. Native LED pixels: ${k.pxw} x ${k.pxh}.`,{s:7.6,fill:CG.grey});
-  const AX=70,AW=GW-140,AY=244,AH=GH-50-AY-40,u=Math.min(AW/wFt,AH/hFt),rw=wFt*u,rh=hFt*u,rx=AX+(AW-rw)/2,ry=AY+(AH-rh)/2;
+  if(isCurved(w)){const g=curveGeo(w);P.text(42,n(w.cgW)||n(w.cgH)?226:214,`Curved wall (${curveLabelP(w).toLowerCase()}): make content flat at ${cw} x ${ch}. The wall bends it. Chord ${ftIn2(g.chord)}, depth ${ftIn2(g.depth)}.`,{s:7.6,f:"is",fill:CG.red})}
+  const AX=70,AW=GW-140,AY=isCurved(w)?262:244,AH=GH-50-AY-40,u=Math.min(AW/wFt,AH/hFt),rw=wFt*u,rh=hFt*u,rx=AX+(AW-rw)/2,ry=AY+(AH-rh)/2;
   P.path(rr(rx,ry,rw,rh,4),{fill:CG.card,stroke:CG.navy,lw:1.6});const ins=Math.max(4,Math.min(12,rh*0.08,rw*0.03));P.rect(rx+ins,ry+ins,rw-2*ins,rh-2*ins,{fill:CG.card,stroke:"#d3d7de",lw:0.6});cgSeams(P,w,k,rx+0.8,ry+0.8,rw-1.6,rh-1.6);
   const oL=n(w.ovL),oR=n(w.ovR),pxu=rw/cw;
   if(oL){P.rect(rx,ry,oL*pxu,rh,{fill:"#fde4e2",stroke:CG.red,lw:1.1});P.text(rx+oL*pxu/2,ry+rh+14,`${fmt(oL)} px overlap*`,{s:7.4,f:"is",fill:CG.red,align:"c"})}
@@ -1739,7 +1855,7 @@ function tdBuild(){
   // 2 wall designer
   put("walls",$("tabs").closest("section"));
   const hero=document.querySelector(".hero");put("walls",hero);
-  const inputs=card($("wform")),sop=card($("checks"));put("walls",inputs);
+  const inputs=card($("wform")),sop=card($("checks"));put("walls",inputs,$("curveCard"));
   const specC=card($("spec"));let dwgNote=null;const wts=$("wts"),wtH=wts.previousElementSibling,wtn=$("wtnote"),dwgRow=$("dclear")?$("dclear").closest(".row"):null,dwg=$("dwg");
   put("walls",specC);
   // 3 weights + Encore calculator
@@ -1807,14 +1923,14 @@ function tdAside(){const top=$("tdAsideTop"),pj=$("tdAsideProj"),chk=$("checks")
     unNaN(pj);pj.querySelectorAll("[data-wall]").forEach(a=>a.onclick=e=>{e.preventDefault();S.sel=+a.dataset.wall;all();tdSet("walls")})}}
 function tdDash(){const d=$("tdDash");if(!d)return;const{walls,bal,px,circ}=totals();let full=0,half=0,sx=0,xd=0,wt=0;const rows=[];
   S.walls.forEach((w,i)=>{const k=calc(w),W=weights(w,k),c=checks(k),f=c.some(x=>x[0]==="f"),wa=c.some(x=>x[0]==="w");full+=k.full;half+=k.half;sx+=k.sx;xd+=k.xdm+k.xdb;wt+=W.tot;
-    rows.push(`<tr class="click" data-wall="${i}"><td><i class="dot ${f?"f":wa?"w":""}"></i> ${esc(w.name||"Wall "+(i+1))}</td><td>${k.tk}</td><td>${k.c} x ${k.d}${k.e?" +"+k.e+"h":""}</td><td class="n">${ft(k.wm)} x ${ft(k.led)}</td><td class="n">${k.pxw} x ${k.pxh}</td><td>${k.flown?"Flown":"Ground"}</td><td class="n">${fmt(k.bal)}</td><td class="n">${fmt(W.tot)}</td></tr>`)});
+    rows.push(`<tr class="click" data-wall="${i}"><td><i class="dot ${f?"f":wa?"w":""}"></i> ${esc(w.name||"Wall "+(i+1))}</td><td>${k.tk}</td><td>${k.c} x ${k.d}${k.e?" +"+k.e+"h":""}</td><td class="n">${ft(k.wm)} x ${ft(k.led)}</td><td class="n">${k.pxw} x ${k.pxh}</td><td>${k.flown?"Flown":"Ground"}</td><td>${(()=>{if(!isCurved(w))return"Flat";const g=curveGeo(w);return`${curveLabel(w)}<br><small>chord ${ft(g.chord)}, depth ${ft(g.depth)}</small>`})()}</td><td class="n">${fmt(k.bal)}</td><td class="n">${fmt(W.tot)}</td></tr>`)});
   let SA={lb:0,pk:0,lf:0};try{SA=shipAll()}catch(e){}const iss=tdIssues(),fc=iss.filter(x=>x.s==="f").length,wc=iss.filter(x=>x.s==="w").length;
   d.innerHTML=`<div class="card"><div class="tcards">${tcard("Walls",walls,"each wall entered on its own")}${tcard("Panels",fmt(full),`${fmt(half)} half · ${ttag("calc")}`)}
     ${tcard("Pixels",`${(px/1e6).toFixed(2)}M`,"all walls")}${tcard("Processing",`${sx} SX40`,`${xd} XD boxes`)}${tcard("Power",`${circ} circuits`,"20 A at 208 V")}
     ${tcard("Ballast",`${fmt(bal)} lb`,`${fmt(Math.ceil(bal/S.rules.plate))} x ${S.rules.plate} lb · ${ttag("sop")}`)}${tcard("Wall weight",`${fmt(wt)} lb`,`${fmt(wt*0.4536)} kg · ${ttag("mv")}`)}
     ${tcard("Shipping",`${fmt(SA.lb)} lb`,`${SA.pk} packages · ${ttag("est")}`)}${tcard("Truck space",`${SA.lf.toFixed(0)} ft`,`${(SA.lf/53).toFixed(1)} x 53' trailer`)}
     ${tcard("Validation",fc?`${fc} critical`:wc?`${wc} warnings`:"No issues",fc||wc?"see Project validation":"preliminary, confirm before load-in",fc?"crit":wc?"warn":"okc")}</div></div>
-    <div class="card"><h2>Wall schedule</h2>${S.walls.length?`<div class="scroll"><table class="stack sched"><thead><tr><th>Wall</th><th>Tile</th><th>Tiles</th><th class="n">Size</th><th class="n">Resolution</th><th>Support</th><th class="n">Ballast lb</th><th class="n">Weight lb</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">No walls yet. <button class="btn pri sm" id="tdFirst">Add first wall</button></p>`}</div>`;
+    <div class="card"><h2>Wall schedule</h2>${S.walls.length?`<div class="scroll"><table class="stack sched"><thead><tr><th>Wall</th><th>Tile</th><th>Tiles</th><th class="n">Size</th><th class="n">Resolution</th><th>Support</th><th>Shape</th><th class="n">Ballast lb</th><th class="n">Weight lb</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">No walls yet. <button class="btn pri sm" id="tdFirst">Add first wall</button></p>`}</div>`;
   unNaN(d);d.querySelectorAll("tr[data-wall]").forEach(r=>r.onclick=()=>{S.sel=+r.dataset.wall;all();tdSet("walls")});
   const fb=$("tdFirst");if(fb)fb.onclick=()=>{$("addFirst").click();tdSet("walls")}}
 
