@@ -423,7 +423,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.17";
+const APP_VERSION="2.18";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1903,7 +1903,7 @@ function tdBuild(){
 function tdLayout(){const sh=$("shell");sh.classList.toggle("nonav",!TD.nav);sh.classList.toggle("mopen",TD.mopen);sh.classList.toggle("wallv",TDWALLV.has(TD.view));sh.classList.toggle("bview",TD.view==="builder")}
 function tdSet(v,fromHash){if(!TDNAV.some(x=>x[0]===v))v="dashboard";TD.view=v;TD.mopen=false;
   document.querySelectorAll("#tdMain .view").forEach(s=>s.classList.toggle("on",s.dataset.v===v));
-  if(!fromHash&&location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
+  if(!fromHash&&location.hash.slice(1)!==v){try{history.replaceState(null,"","#"+v)}catch(e){/* previews such as claude.ai (about:srcdoc) do not allow address changes; the app works without it */}}
   try{localStorage.setItem("td-led-view",v)}catch(e){}
   if(v==="builder"){if(!document.body.classList.contains("bmode"))BH.show(true)}else if(document.body.classList.contains("bmode"))BH.show(false);
   tdLayout();tdNavPaint();tdAside();if(v==="dashboard")tdDash();window.scrollTo(0,0)}
