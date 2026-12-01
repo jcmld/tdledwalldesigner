@@ -423,7 +423,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.20";
+const APP_VERSION="2.21";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1165,7 +1165,10 @@ function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.ru
   const cw=0.5*g.u,cr=Math.max(4.2,Math.min(8.5,cw*0.36));
   for(let i=0;i<k.c;i++){const cx=g.cx(i);P.line(cx,g.ledB-2*cr-4,cx,g.top+(k.red?2*cr+6:6),{stroke:"#fff",lw:1});
     const segs=k.d+k.e,sh=(g.ledB-g.top)/segs;for(let r=1;r<segs;r++)arrowHead(P,cx,g.ledB-r*sh+4,"u","#fff",2.6);
-    P.circ(cx,g.ledB-cr-3,cr,{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,g.ledB-cr-3+cr*0.38,String((colXD[i]||{port:i+1}).port),{s:cr*1.05,f:"cb",align:"c"});
+    {const p0=(colXD[i]||{port:i+1}).port,lab=k.portc>1?`${p0}-${p0+k.portc-1}`:String(p0);
+      if(k.portc>1){/* this column needs more than one XD port: show the whole range (e.g. 1-2), not just the first port */
+        const ts=Math.min(cr*1.0,(cw-3)/Math.max(1,tw(lab,1,"cb"))),pw=Math.min(cw-1.5,tw(lab,ts,"cb")+cr*0.7);P.path(rr(cx-pw/2,g.ledB-2*cr-3,pw,2*cr,cr),{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,g.ledB-cr-3+ts*0.36,lab,{s:ts,f:"cb",align:"c"})}
+      else{P.circ(cx,g.ledB-cr-3,cr,{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,g.ledB-cr-3+cr*0.38,lab,{s:cr*1.05,f:"cb",align:"c"})}}
     if(k.red){P.circ(cx,g.top+cr+3,cr,{fill:INK,stroke:"#fff",lw:0.7});P.text(cx,g.top+cr+3+cr*0.38,"B",{s:cr*0.95,f:"cb",align:"c",fill:"#fff"})}}
   // brackets per XD under wall
   /* labels are staggered onto extra rows (with a thin leader line) so neighbouring labels never overlap */
@@ -1182,7 +1185,7 @@ function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.ru
     "SX40 to XD trunks are 10G: Cat6A copper or fiber.","Label every run at both ends: wall, XD, port."]);
   y+=8;P.text(NX,y,"Legend",{s:10,f:"cb"});P.line(NX,y+5,CX1,y+5,{stroke:INK,lw:0.8});y+=20;
   mains.forEach((m,mi)=>{swatch(P,NX,y,PAL[mi%PAL.length][0],PAL[mi%PAL.length][1]);P.text(NX+24,y,`${m.name} main, output ${m.out}${k.red?`  |  ${xs[xs.indexOf(m)+1].name} backup, output ${xs[xs.indexOf(m)+1].out}`:""}`,{s:7.6,f:"m"});y+=14});
-  P.circ(NX+5,y-3,4.5,{fill:"#fff",stroke:INK,lw:0.7});P.text(NX+5,y-1.2,"1",{s:5,f:"cb",align:"c"});P.text(NX+24,y,"Main input, XD port number",{s:7.6});y+=14;
+  P.circ(NX+5,y-3,4.5,{fill:"#fff",stroke:INK,lw:0.7});P.text(NX+5,y-1.2,"1",{s:5,f:"cb",align:"c"});P.text(NX+24,y,k.portc>1?`Main input, XD port numbers (${k.portc} ports per column)`:"Main input, XD port number",{s:7.6});y+=14;
   if(k.red){P.circ(NX+5,y-3,4.5,{fill:INK});P.text(NX+5,y-1.2,"B",{s:5,f:"cb",align:"c",fill:"#fff"});P.text(NX+24,y,"Backup input from paired XD",{s:7.6});y+=14}
   y+=10;P.text(NX,y,"Port Load",{s:10,f:"cb"});P.line(NX,y+5,CX1,y+5,{stroke:INK,lw:0.8});y+=12;
   tbl(P,NX,y,[{h:"",w:NW-90},{h:"",w:90,a:"r",f:"m"}],[["Pixels per column",fmt(k.pxc)],["Port capacity at "+(n(w.bit)||10)+"-bit / "+(n(w.fps)||60)+" Hz",fmt(k.cap)],["Load per port",Math.round(k.pxc/Math.max(1,k.portc)/k.cap*100)+"%"],["Spare XD ports",String(xs.filter(x=>!x.bu).reduce((a,x)=>a+x.free,0))],["SX40 canvas",`${k.pxw} x ${k.pxh} of 4096 x 2160`]],{noHead:1,rh:14,s:7.6});
