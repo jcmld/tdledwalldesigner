@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.22** (shown in the app header).
+Current version: **2.23** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -40,6 +40,13 @@ Encore SOP checks show as **missing** – the app never guesses a value.
 ## Data direction
 
 Primary data enters at the **bottom** of each column on ground walls and runs up; on **flown** walls it enters at the **top** and runs down. The redundant backup loop connects to the opposite end of the same column.
+
+## Power direction (Graphite over 6 panels high)
+
+On ROE Graphite GP2.6 walls **more than 6 full panels high**, power is wired **horizontally**: each circuit chains left to
+right along one row, up to the per-circuit limit, and every row starts its own circuits. Walls 6 full panels high or less
+keep vertical wiring (power enters the top panel of each column and chains down). The Power Wiring sheet, circuit
+schedule, cable counts and Socapex breakouts follow the same rule.
 
 ## Curve Designer (curved walls)
 

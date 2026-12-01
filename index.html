@@ -423,7 +423,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.22";
+const APP_VERSION="2.23";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -460,8 +460,12 @@ function calc(w){
   const full=c*d,half=c*e,spc=c*f,br=fly||c===0?0:(cpb<=1?c:Math.ceil((c-1)/cpb)+1);
   const perCirc=tk==="GP"?R.feq:tk==="DM"?R.feqDM:R.feqBP,perCase=tk==="GP"?R.ppc:tk==="DM"?R.ppcDM:R.ppcBP;
   const balb=br?bal/br:0,ppb=Math.ceil(balb/R.plate-1e-9),pxc=pxh*T.pxw,cap=R.ppp8*(8/(n(w.bit)||10))*(60/(n(w.fps)||60)),portc=pxc?Math.ceil(pxc/cap):0,runs=c*portc,red=w.red!=="No";
-  const xdm=Math.ceil(runs/R.pxd),xdb=red?xdm:0,feq=full+half*0.5,colFeq=d+e*0.5,cpc=colFeq&&colFeq<=perCirc?Math.floor(perCirc/colFeq+1e-9):0,cpcol=colFeq>perCirc?Math.ceil(colFeq/perCirc-1e-9):1,circ=!c||!colFeq?0:cpc?Math.ceil(c/cpc):c*cpcol;
-  const K={balAuto:!fly&&!n(w.bal),balT,flown:fly,trim,cap,perCirc,colFeq,cpc,cpcol,red,T,tk,stackRows:d*(T.h/0.5)+e+f,c,d,e,f,cpb,wm,led,oh,pxw,pxh,px,full,half,spc,gpF:tk==="GP"?full:0,gpH:half,dmP:tk==="DM"?full:0,bpP:tk==="BP"?full:0,cases:Math.ceil(full/perCase),br,bb2:Math.floor(c/2),bb1:c%2,bt:br,
+  const xdm=Math.ceil(runs/R.pxd),xdb=red?xdm:0,feq=full+half*0.5,colFeq=d+e*0.5,cpc=colFeq&&colFeq<=perCirc?Math.floor(perCirc/colFeq+1e-9):0,cpcol=colFeq>perCirc?Math.ceil(colFeq/perCirc-1e-9):1,
+    /* Rule: Graphite GP2.6 walls more than 6 full panels high are powered HORIZONTALLY, left to right along each row,
+       to fill each circuit (fewer Socapex circuits). Each row starts its own circuits; a circuit never jumps rows. */
+    hz=tk==="GP"&&d>6&&isFinite(perCirc)&&perCirc>0,cphr=hz?Math.max(1,Math.floor(perCirc+1e-9)):0,cphh=hz?Math.max(1,Math.floor(perCirc*2+1e-9)):0,
+    circ=!c||!colFeq?0:hz?d*Math.ceil(c/cphr)+e*Math.ceil(c/cphh):cpc?Math.ceil(c/cpc):c*cpcol;
+  const K={balAuto:!fly&&!n(w.bal),balT,flown:fly,trim,cap,perCirc,colFeq,cpc,cpcol,hz,cphr,cphh,red,T,tk,stackRows:d*(T.h/0.5)+e+f,c,d,e,f,cpb,wm,led,oh,pxw,pxh,px,full,half,spc,gpF:tk==="GP"?full:0,gpH:half,dmP:tk==="DM"?full:0,bpP:tk==="BP"?full:0,cases:Math.ceil(full/perCase),br,bb2:Math.floor(c/2),bb1:c%2,bt:br,
     rt1:br*Math.floor(oh+1e-9),rt05:br*((oh%1)>0.001?1:0),clamp:br*Math.ceil(oh*R.clamp-1e-9),bal,balb,ppb,plates:ppb*br,
     pxc,portc,runs,bruns:red?runs:0,xdm,xdb,sx:px?Math.max(1,Math.ceil(px/R.sxmax),Math.ceil(pxw/R.sxw),Math.ceil(pxh/R.sxh)):0,
     trunk:xdm+xdb,ej:c*Math.max(d+e-1,0),feq,circ,brk:Math.ceil(circ/R.cpbk),tj:Math.max(full+half-circ,0),dist:circ?Math.ceil(circ/R.distro):0,
@@ -709,7 +713,10 @@ function procPlan(k){const xs=[],per=k.xdm?Math.floor(k.c/k.xdm):0,ext=k.xdm?k.c
   return xs}
 function powerPlan(k){const T=k.T,cs=[],R=S.rules;if(!k.circ)return cs;
   const add=(cols,full,half)=>{const w=full*T.w+half*(T.hw||0),wa=full*T.wa+half*(T.hwa||0);cs.push({cols,full,half,w,wa,a:w/R.volts})};
-  if(k.cpc){for(let j=0;j<k.circ;j++){const a=j*k.cpc+1,b=Math.min(k.c,a+k.cpc-1),nc=b-a+1;add(`${a}${b>a?"-"+b:""}`,k.d*nc,k.e*nc)}}
+  if(k.hz){/* rows counted from the bottom (row 1); circuits numbered from the top row down, left to right */
+    const rows=[];for(let r=0;r<k.d;r++)rows.push("f");if(k.flown)for(let h=0;h<k.e;h++)rows.unshift("h");else for(let h=0;h<k.e;h++)rows.push("h");
+    for(let ri=rows.length-1;ri>=0;ri--){const hf=rows[ri]==="h",per=hf?k.cphh:k.cphr;for(let a=1;a<=k.c;a+=per){const b=Math.min(k.c,a+per-1),nc=b-a+1;add(`${a}${b>a?"-"+b:""}, row ${ri+1}${hf?" (half)":""}`,hf?0:nc,hf?nc:0);const x=cs[cs.length-1];x.row=ri;x.a0=a;x.b0=b}}}
+  else if(k.cpc){for(let j=0;j<k.circ;j++){const a=j*k.cpc+1,b=Math.min(k.c,a+k.cpc-1),nc=b-a+1;add(`${a}${b>a?"-"+b:""}`,k.d*nc,k.e*nc)}}
   else{for(let c=1;c<=k.c;c++){let left=k.d;for(let p=0;p<k.cpcol;p++){const f=Math.min(left,Math.floor(k.perCirc));left-=f;add(`${c} (part ${p+1})`,f,p===k.cpcol-1?k.e:0)}}}
   cs.forEach((x,j)=>{x.n=j+1;x.soc=Math.floor(j/R.cpbk)+1;x.pos=j%R.cpbk+1});return cs}
 const bar=p=>`<div class="bar" title="${Math.round(p*100)}%"><i class="${p>1?"f":p>0.8?"w":""}" style="width:${Math.min(100,p*100)}%"></i></div>`;
@@ -729,11 +736,11 @@ function renderPow(){const w=S.walls[S.sel],k=calc(w),R=S.rules,cs=powerPlan(k),
   $("powT").textContent=`Power: ${w.name||"wall"}`;
   const mx=cs.reduce((s,x)=>s+x.w,0),av=cs.reduce((s,x)=>s+x.wa,0),lim=R.amps*R.pf,worst=Math.max(0,...cs.map(x=>x.a));
   $("powF").innerHTML=[["Circuits",`${k.circ} <small class="mt">${R.amps} A @ ${R.volts} V</small>`],["Max load",`${(mx/1000).toFixed(1)} kW <small class="mt">~${fmt(mx/(R.volts*1.732))} A per phase, 3-phase</small>`],["Average load",`${(av/1000).toFixed(1)} kW <small class="mt">${fmt(av*3.412)} BTU/hr</small>`],["Worst circuit",`${worst.toFixed(1)} A <small class="mt">limit ${lim.toFixed(0)} A continuous</small>`]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
-  $("circT").innerHTML=`<thead><tr><th>Circuit</th><th>Socapex</th><th>Columns</th><th class="n">Panels</th><th class="n">Max W</th><th class="n">Max A</th><th>Load</th></tr></thead><tbody>`+
+  $("circT").innerHTML=`<thead><tr><th>Circuit</th><th>Socapex</th><th>${k.hz?"Columns, row":"Columns"}</th><th class="n">Panels</th><th class="n">Max W</th><th class="n">Max A</th><th>Load</th></tr></thead><tbody>`+
    cs.map(x=>`<tr><td><b>${x.n}</b></td><td>Breakout ${x.soc}, ckt ${x.pos}</td><td>${x.cols}</td><td class="n">${x.full}${T.half?" full":""}${x.half?" + "+x.half+" half":""}</td><td class="n">${fmt(x.w)}</td><td class="n">${x.a.toFixed(1)}</td><td>${bar(x.a/lim)}</td></tr>`).join("")+`</tbody>`;
-  const pd=[["Motion Labs 24-way 208 V distro",`${k.circ} of ${R.distro*k.dist} channels`,k.dist],["19-pin Socapex runs to wall","Length by site",k.brk],["Socapex to TRUE1 breakouts",`${R.cpbk} circuits each`,k.brk],["TRUE1 10 m feeds","One per circuit, power enters at the top",k.circ],["TRUE1 0.65 m jumpers","Panel to panel down each circuit",k.tj]];
+  const pd=[["Motion Labs 24-way 208 V distro",`${k.circ} of ${R.distro*k.dist} channels`,k.dist],["19-pin Socapex runs to wall","Length by site",k.brk],["Socapex to TRUE1 breakouts",`${R.cpbk} circuits each`,k.brk],["TRUE1 10 m feeds",k.hz?"One per circuit, power enters the left panel of each row run":"One per circuit, power enters at the top",k.circ],["TRUE1 0.65 m jumpers",k.hz?"Panel to panel, left to right along each row":"Panel to panel down each circuit",k.tj]];
   $("pdT").innerHTML=`<thead><tr><th>Item</th><th>Note</th><th class="n">Qty</th></tr></thead><tbody>`+pd.map(r=>`<tr><td>${r[0]}</td><td class="note">${r[1]}</td><td class="n"><b>${r[2]}</b></td></tr>`).join("")+`</tbody>`;
-  $("powN").textContent=`${T.name}: ${T.w} W max / ${T.wa} W average per ${T.half?"full ":""}panel${T.half?`, ${T.hw} W max per half`:""}, from ROE specs. Limit ${k.perCirc} ${T.half?"full-panel equivalents":"panels"} per circuit (Rules). Load bar turns orange above 80% and red above the ${lim.toFixed(0)} A continuous limit.`;
+  $("powN").textContent=`${T.name}: ${T.w} W max / ${T.wa} W average per ${T.half?"full ":""}panel${T.half?`, ${T.hw} W max per half`:""}, from ROE specs. Limit ${k.perCirc} ${T.half?"full-panel equivalents":"panels"} per circuit (Rules). Load bar turns orange above 80% and red above the ${lim.toFixed(0)} A continuous limit.${k.hz?` Over 6 full panels high: wired horizontally, left to right along each row (rows counted from the bottom), up to ${k.cphr} full panels per circuit.`:""}`;
 }
 /* ===== Encore LED Video Wall Calculator (company workbook logic) ===== */
 const EBT=(DSEC("encore")&&DSEC("encore").ballastTable)||null;
@@ -1213,15 +1220,27 @@ function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.ru
 function shPower(P,w,k,ctx){const cs=powerPlan(k),R=S.rules,T=k.T,mx=cs.reduce((s,c)=>s+c.w,0),lim=R.amps*R.pf,worst=Math.max(0,...cs.map(c=>c.a));
   header(P,ctx,"Power Wiring",subLine(w,k),[["Circuits",String(k.circ),`${R.amps} A @ ${R.volts} V`],["Max load",(mx/1000).toFixed(1)+" kW",`~${fmt(mx/(R.volts*1.732))} A per phase`],["Worst circuit",worst.toFixed(1)+" A",`limit ${lim.toFixed(0)} A continuous`],["Socapex",String(k.brk),`${R.cpbk} circuits per breakout`]]);
   bubble(P,CX0,112,1,"Power Path","Circuit groups outlined  |  Scale: NTS");
+  if(k.hz){/* horizontal rule: colour by circuit along each row, arrows left to right, number at the start of each run */
+    const rowOf=(r,hf)=>k.flown?(hf?r-k.d:k.e+r):r,cell=(i,ri)=>cs.findIndex(c=>c.row===ri&&i+1>=c.a0&&i+1<=c.b0);
+    const g=elev(P,k,{x:110,y:166,w:620,h:314},(i,r,hf)=>{const ci=cell(i,rowOf(r,hf)),p=CPAL[(ci<0?0:ci)%2];return i%2?p[0]:p[1]});
+    const rows=[];for(let r=0;r<k.d;r++)rows.push(k.T.h);if(k.flown)for(let h=0;h<k.e;h++)rows.unshift(0.5);else for(let h=0;h<k.e;h++)rows.push(0.5);
+    const yb=[];let acc=g.ledB;rows.forEach((hgt,ri)=>{yb[ri]=acc;acc-=hgt*g.u});
+    cs.forEach(c=>{const y1=yb[c.row],h=rows[c.row]*g.u,y0=y1-h,x1=g.colX(c.a0-1),x2=g.colX(c.b0),ym=(y0+y1)/2,cr=Math.max(3,Math.min(8,h*0.28,0.5*g.u*0.45));
+      P.rect(x1+0.8,y0+0.8,x2-x1-1.6,h-1.6,{stroke:"#fff",lw:1.4});P.line(x1+2*cr+3,ym,x2-4,ym,{stroke:"#fff",lw:1});
+      for(let i=c.a0;i<c.b0;i++)arrowHead(P,g.colX(i)+3,ym,"r","#fff",2.4);
+      P.circ(x1+cr+2,ym,cr,{fill:"#fff",stroke:INK,lw:0.8});P.text(x1+cr+2,ym+cr*0.38,String(c.n),{s:cr*1.05,f:"cb",align:"c"})});
+    rows.forEach((hgt,ri)=>P.text(g.x0-6,yb[ri]-hgt*g.u/2+2.5,`R${ri+1}`,{s:6.4,f:"cm",fill:MUTE,align:"r"}));
+    P.text(g.x0,g.top-8,"Circuit number at the start of each run; power chains left to right along each row (R1 = bottom row)",{s:6.8,f:"cm",fill:MUTE})}
+  else{
   const colC=[];cs.forEach((c,ci)=>{const [a,b]=String(c.cols).split(" ")[0].split("-").map(Number);for(let i=a;i<=(b||a);i++)if(colC[i-1]==null)colC[i-1]=ci});
   const g=elev(P,k,{x:110,y:166,w:620,h:314},(i,r)=>{const p=CPAL[(colC[i]||0)%2];return (i+r)%2?p[0]:p[1]});
   const cw=0.5*g.u,cr=Math.max(5,Math.min(9,cw*0.5));
   for(let i=0;i<k.c;i++){const cx=g.cx(i);P.line(cx,g.top+5,cx,g.ledB-6,{stroke:"#fff",lw:1});const segs=k.d+k.e,sh=(g.ledB-g.top)/segs;for(let r=1;r<=segs;r++)arrowHead(P,cx,g.top+r*sh-5,"d","#fff",2.6)}
   cs.forEach(c=>{if(String(c.cols).includes("part")&&!String(c.cols).includes("part 1"))return;const [a,b]=String(c.cols).split(" ")[0].split("-").map(Number),x1=g.colX(a-1),x2=g.colX(b||a);
     P.rect(x1+0.8,g.top+0.8,x2-x1-1.6,g.ledB-g.top-1.6,{stroke:"#fff",lw:1.6});const cx=(x1+x2)/2;P.line(cx,g.top-6,cx,g.top,{stroke:INK,lw:0.6});P.circ(cx,g.top-6-cr,cr,{fill:"#fff",stroke:INK,lw:0.9});P.text(cx,g.top-6-cr+cr*0.38,String(c.n),{s:cr*1.05,f:"cb",align:"c"})});
-  P.text(g.x0,g.top-6-2*cr-6,"Circuit number, power enters the top panel",{s:6.8,f:"cm",fill:MUTE});
+  P.text(g.x0,g.top-6-2*cr-6,"Circuit number, power enters the top panel",{s:6.8,f:"cm",fill:MUTE})}
   const NX=770,NW=CX1-NX;const maxF=Math.max(0,...cs.map(c=>c.full)),maxH=Math.max(0,...cs.map(c=>c.half));
-  let y=notes(P,NX,112,NW,"Power Requirements",[`${k.circ} x ${R.amps} A circuits at ${R.volts} V from a 24-way Motion Labs distro.`,`Up to ${maxF} ${T.half?"full panels":"tiles"}${maxH?` + ${maxH} half panels`:""} per circuit (${k.perCirc} full-panel equivalents max).`,"Power enters at the top panel of each column and chains down.",`${k.brk} Socapex run${k.brk>1?"s":""} to ${k.brk} breakout${k.brk>1?"s":""}, ${R.cpbk} circuits each.`,`Keep each circuit under ${lim.toFixed(0)} A continuous (${Math.round(R.pf*100)}% of breaker).`,`${T.name}: ${T.w} W max, ${T.wa} W average per ${T.half?"full ":""}panel.`]);
+  let y=notes(P,NX,112,NW,"Power Requirements",[`${k.circ} x ${R.amps} A circuits at ${R.volts} V from a 24-way Motion Labs distro.`,`Up to ${maxF} ${T.half?"full panels":"tiles"}${maxH?` + ${maxH} half panels`:""} per circuit (${k.perCirc} full-panel equivalents max).`,k.hz?`Over 6 full panels high: circuits run horizontally, left to right along each row (up to ${k.cphr} full panels per circuit); each row starts its own circuits.`:"Power enters at the top panel of each column and chains down.",`${k.brk} Socapex run${k.brk>1?"s":""} to ${k.brk} breakout${k.brk>1?"s":""}, ${R.cpbk} circuits each.`,`Keep each circuit under ${lim.toFixed(0)} A continuous (${Math.round(R.pf*100)}% of breaker).`,`${T.name}: ${T.w} W max, ${T.wa} W average per ${T.half?"full ":""}panel.`]);
   y+=8;P.text(NX,y,"Legend",{s:10,f:"cb"});P.line(NX,y+5,CX1,y+5,{stroke:INK,lw:0.8});y+=20;
   swatch(P,NX,y,CPAL[0][0],CPAL[0][1]);P.text(NX+24,y,"Odd circuits",{s:7.6});y+=14;swatch(P,NX,y,CPAL[1][0],CPAL[1][1]);P.text(NX+24,y,"Even circuits",{s:7.6});y+=14;
   P.circ(NX+5,y-3,4.5,{fill:"#fff",stroke:INK,lw:0.7});P.text(NX+5,y-1.2,"1",{s:5,f:"cb",align:"c"});P.text(NX+24,y,"Circuit number, group outlined in white",{s:7.6});y+=24;
