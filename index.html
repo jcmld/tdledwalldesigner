@@ -423,7 +423,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.18";
+const APP_VERSION="2.19";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1166,7 +1166,11 @@ function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.ru
     P.circ(cx,g.ledB-cr-3,cr,{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,g.ledB-cr-3+cr*0.38,String((colXD[i]||{port:i+1}).port),{s:cr*1.05,f:"cb",align:"c"});
     if(k.red){P.circ(cx,g.top+cr+3,cr,{fill:INK,stroke:"#fff",lw:0.7});P.text(cx,g.top+cr+3+cr*0.38,"B",{s:cr*0.95,f:"cb",align:"c",fill:"#fff"})}}
   // brackets per XD under wall
-  let c0=0;mains.forEach((m,mi)=>{const [a,b]=m.cols==="-"?[1,0]:m.cols.split("-").map(Number);const x1=g.colX(a-1)+2,x2=g.colX((b||a))-2,y=g.yb+12;P.line(x1,y,x2,y,{stroke:PAL[mi%PAL.length][0],lw:2.2});P.line(x1,y-4,x1,y,{stroke:PAL[mi%PAL.length][0],lw:1});P.line(x2,y-4,x2,y,{stroke:PAL[mi%PAL.length][0],lw:1});P.text((x1+x2)/2,y+11,`${m.name}${k.red?" + "+xs[xs.indexOf(m)+1].name:""}  -  columns ${m.cols}`,{s:7.4,f:"cm",align:"c",fill:PAL[mi%PAL.length][0]})});
+  /* labels are staggered onto extra rows (with a thin leader line) so neighbouring labels never overlap */
+  const rowEnd=[];mains.forEach((m,mi)=>{const [a,b]=m.cols==="-"?[1,0]:m.cols.split("-").map(Number);const col=PAL[mi%PAL.length][0],x1=g.colX(a-1)+2,x2=g.colX((b||a))-2,y=g.yb+12;P.line(x1,y,x2,y,{stroke:col,lw:2.2});P.line(x1,y-4,x1,y,{stroke:col,lw:1});P.line(x2,y-4,x2,y,{stroke:col,lw:1});
+    const lab=`${m.name}${k.red?" + "+xs[xs.indexOf(m)+1].name:""}  -  columns ${m.cols}`,ls=7.4,lw_=tw(lab,ls,"cm"),cx=(x1+x2)/2,lx0=cx-lw_/2-4,lx1=cx+lw_/2+4;
+    let r=0;while(r<rowEnd.length&&rowEnd[r]>lx0)r++;rowEnd[r]=lx1;const ly=y+11+r*11;
+    if(r)P.line(cx,y+1.5,cx,ly-7,{stroke:col,lw:0.5});P.text(cx,ly,lab,{s:ls,f:"cm",align:"c",fill:col})});
   // notes + legend
   const NX=770,NW=CX1-NX;let y=notes(P,NX,112,NW,"Data Requirements",[
     k.portc>1?`${k.portc} ports per column (${fmt(k.pxc)} px per column exceeds one port).`:`${k.d} ${k.tk==="GP"?"full panels":"tiles"}${k.e?` + ${k.e} half panel${k.e>1?"s":""}`:""} per port, one column per XD output (${fmt(k.pxc)} px of ${fmt(k.cap)}).`,
