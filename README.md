@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.32** (shown in the app header).
+Current version: **2.33** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -93,7 +93,7 @@ Open **Wall Designer > Curve Import And Geometry Analyzer** to turn a Vectorwork
 2. **Units:** the file's units are detected; choose them if missing and tick **Scale confirmed**. To calibrate, type
    what the selected path really measures.
 3. **The path is the** LED face, panel centerline or connection axis (centerline / axis are moved to the LED face
-   using the cabinet depth where it's verified: Graphite 80 mm). Set which side the **audience** is on and whether
+   using the cabinet depth where it's verified: Graphite 80 mm). Set which side the **audience** is on (top, bottom, left or right of the drawing, or left/right of the path direction) and whether
    **column 1** is at the path start or end.
 4. **Analysis:** *Fit LED columns to a design curve* searches the whole wall at once using only 0°, ±3° and ±5°
    (no joint-by-joint rounding), tries the nearest column counts and start angles, and lists the best configurations
