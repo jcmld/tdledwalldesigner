@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.30** (shown in the app header).
+Current version: **2.31** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -84,7 +84,9 @@ only, or Full redundancy. The setting shows on the dashboard, the wall summary, 
 
 Open **Wall Designer > Curve Import And Geometry Analyzer** to turn a Vectorworks curve into a buildable ROE wall.
 
-1. **DXF file:** the file, layer and path boxes are full width so long names are readable. Reads lines, polylines, lightweight polylines (with bulge arcs), arcs, circles and splines. Pieces
+1. **DXF file:** use an ASCII DXF exported from Vectorworks (not DWG or PDF). Lines inside groups and symbols,
+   mirrored arcs and ellipses are read too. If nothing can be read, the app lists what it found in the file. The file,
+   layer and path boxes are full width so long names are readable. Reads lines, polylines, lightweight polylines (with bulge arcs), arcs, circles and splines. Pieces
    that touch are joined into one path. Pick the **CAD layer** and the **wall path**.
 2. **Units:** the file's units are detected; choose them if missing and tick **Scale confirmed**. To calibrate, type
    what the selected path really measures.
