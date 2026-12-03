@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.23** (shown in the app header).
+Current version: **2.24** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -47,6 +47,32 @@ On ROE Graphite GP2.6 walls **more than 6 full panels high**, power is wired **h
 right along one row, up to the per-circuit limit, and every row starts its own circuits. Walls 6 full panels high or less
 keep vertical wiring (power enters the top panel of each column and chains down). The Power Wiring sheet, circuit
 schedule, cable counts and Socapex breakouts follow the same rule.
+
+## Redundancy (data and processor)
+
+Each wall has two independent settings, in the wall inputs and on the **Processing** step:
+**Data / XD redundancy** and **Processor redundancy**, giving No redundancy, Data redundancy only, Processor redundancy
+only, or Full redundancy. The setting shows on the dashboard, the wall summary, the drawings and the equipment list.
+
+- **Data / XD redundancy** (Brompton closed loop): trunk A is primary and pairs only with B; C is primary and pairs only
+  with D. Redundant XDs mirror the primary XD positions and use the same port numbers. Primary data enters the first
+  tile of each chain, redundancy the last. A port pair carries one port's capacity, so twice as many XDs are needed;
+  up to 50 tiles per chain.
+- **Processor redundancy:** one backup SX40 for every primary (P01-PRI / P01-RED), connected to the XD X2 inputs
+  (primary to X1). Backup capacity is never added to usable capacity. Failover planning fields (automatic failover,
+  output and video loss detection, delay, manual failover, return to primary, shared or independent video) document the
+  intended setup; they don't configure the processors. Failover is not seamless: expect a brief loss of video.
+- **IDs:** processors P01-PRI / P01-RED; XDs P01-XD-A-01 (processor, trunk, position); data cables
+  P01-XD-A-01-01-PRI and P01-XD-B-01-01-RED.
+- **Validation** (design only): trunk pairing, separate XDs, matching ports, tiles per chain, duplicate ports, outputs,
+  bandwidth, processor capacity, chaining, backup hardware and failover settings, each PASS / WARNING / FAIL.
+  **Failure validation** lists what each single failure affects and whether video recovers. The **Commissioning
+  checklist** covers the on-site checks. All of it is on the Processing step and on the new **Redundancy Report**
+  sheet (one per wall) in the drawing set.
+- **Drawing colours:** primary LED data green, redundant LED data amber, primary processor trunk blue (solid),
+  backup processor trunk purple (dashed).
+- **Equipment list:** primary and redundancy hardware are separate rows (primary SX40 / backup SX40, primary XD /
+  redundant XD, primary / backup processor trunks, primary / redundant home runs, video input cables, video DA).
 
 ## Curve Designer (curved walls)
 

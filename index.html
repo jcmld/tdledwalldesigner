@@ -135,6 +135,7 @@ h1,h2,h3,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .cjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}.cjgrid label{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;margin:0}
 .cjgrid label.cc{border-color:#f0a43a}.cjgrid label.cv{border-color:#38bdf8}.cjgrid label.csel{outline:2px solid var(--acc)}.cjgrid small{color:var(--mute)}.cjgrid select{width:auto;min-width:72px;min-height:34px;padding:4px 6px}
 .csched{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.csched span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}.csched span.cc{border-color:#f0a43a}.csched span.cv{border-color:#38bdf8}.csched small{color:var(--mute)}
+.rst{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}.rst.ok{background:rgba(29,138,69,.18);color:#3fbf6f}.rst.warn{background:rgba(227,155,0,.18);color:#e3a008}.rst.bad{background:rgba(229,72,77,.2);color:#ff6b6b}
 .cgrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.cgrow.off{opacity:.55}.cgrow .cgn{width:20px;color:var(--mute);font-size:13px;text-align:right}.cgrow .cgt{flex:1;min-width:0;display:flex;flex-direction:column}.cgrow .cgt small{color:var(--mute)}.cgrow select{width:auto;min-width:150px}#tdTop #tdSync.pri{background:var(--acc);border-color:var(--acc);color:#fff}#tdTop .tlogo{width:36px;height:36px;flex:none;display:block;border-radius:8px}#tdTop .tproj{display:flex;flex-direction:column;flex:1 1 220px}#tdTop h1{font-size:17px;font-weight:700}#tdTop small{color:var(--mute);font-size:12px}
 button.sm,.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--pan2);color:var(--ink);min-height:32px;padding:4px 10px;cursor:pointer;font:inherit}.seg button.on{background:var(--acc);color:#fff}
@@ -260,7 +261,7 @@ body.bmode main,body.bmode header.top{display:none!important}
         <label class="tc"><span id="l_d">Full panel rows</span><small class="dimln" id="l_dd">500 x 1000</small><input id="f_d" type="number" min="0" inputmode="numeric"></label>
         <label class="tc" id="w_e">Half panel rows<small class="dimln" id="l_ed">500 x 500</small><input id="f_e" type="number" min="0" max="12" inputmode="numeric"></label>
         <label class="tc gsf">Spacer rows<small class="dimln">500 x 500</small><input id="f_f" type="number" min="0" inputmode="numeric"></label>
-        <label class="nrow">Redundant data<select id="f_red"><option>Yes</option><option>No</option></select></label>
+        <label class="nrow">Data / XD redundancy<select id="f_red"><option>Yes</option><option>No</option></select></label><label>Processor redundancy<select id="f_pred"><option>No</option><option>Yes</option></select></label>
         <label class="gsf">Columns per brace<input id="f_cpb" type="number" min="1" inputmode="numeric"></label>
         <label class="flf">Image bottom above floor (ft)<input id="f_trim" type="number" min="0" step="any" inputmode="decimal"></label>
         <label class="flf">Truss<select id="f_tr"><option value="auto">Auto (suggest)</option><option value="gp12">Thomas GP 12 x 12</option><option value="st12">Thomas SuperTruss 12 x 12</option><option value="gp20">Thomas GP 20.5 x 20.5</option><option value="st20">Thomas SuperTruss 20.5 x 20.5</option></select></label>
@@ -312,6 +313,7 @@ body.bmode main,body.bmode header.top{display:none!important}
     <table class="stack" id="dcT"></table>
     <p class="note" id="procN"></p>
   </div>
+  <div class="card" id="redCard"><h2>Redundancy</h2><div id="redBox"></div></div>
 </section>
 
 <section class="band ww" style="padding-top:0">
@@ -423,7 +425,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.23";
+const APP_VERSION="2.24";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -459,13 +461,13 @@ function calc(w){
   const wm=c*R.pw,led=d*T.h+e*R.hh,oh=fly?trim+led:led+f*R.hh,pxw=c*T.pxw,pxh=d*T.pxh+e*R.phh,px=pxw*pxh;
   const full=c*d,half=c*e,spc=c*f,br=fly||c===0?0:(cpb<=1?c:Math.ceil((c-1)/cpb)+1);
   const perCirc=tk==="GP"?R.feq:tk==="DM"?R.feqDM:R.feqBP,perCase=tk==="GP"?R.ppc:tk==="DM"?R.ppcDM:R.ppcBP;
-  const balb=br?bal/br:0,ppb=Math.ceil(balb/R.plate-1e-9),pxc=pxh*T.pxw,cap=R.ppp8*(8/(n(w.bit)||10))*(60/(n(w.fps)||60)),portc=pxc?Math.ceil(pxc/cap):0,runs=c*portc,red=w.red!=="No";
+  const balb=br?bal/br:0,ppb=Math.ceil(balb/R.plate-1e-9),pxc=pxh*T.pxw,cap=R.ppp8*(8/(n(w.bit)||10))*(60/(n(w.fps)||60)),portc=pxc?Math.ceil(pxc/cap):0,runs=c*portc,red=w.red!=="No",pred=w.pred==="Yes";
   const xdm=Math.ceil(runs/R.pxd),xdb=red?xdm:0,feq=full+half*0.5,colFeq=d+e*0.5,cpc=colFeq&&colFeq<=perCirc?Math.floor(perCirc/colFeq+1e-9):0,cpcol=colFeq>perCirc?Math.ceil(colFeq/perCirc-1e-9):1,
     /* Rule: Graphite GP2.6 walls more than 6 full panels high are powered HORIZONTALLY, left to right along each row,
        to fill each circuit (fewer Socapex circuits). Each row starts its own circuits; a circuit never jumps rows. */
     hz=tk==="GP"&&d>6&&isFinite(perCirc)&&perCirc>0,cphr=hz?Math.max(1,Math.floor(perCirc+1e-9)):0,cphh=hz?Math.max(1,Math.floor(perCirc*2+1e-9)):0,
     circ=!c||!colFeq?0:hz?d*Math.ceil(c/cphr)+e*Math.ceil(c/cphh):cpc?Math.ceil(c/cpc):c*cpcol;
-  const K={balAuto:!fly&&!n(w.bal),balT,flown:fly,trim,cap,perCirc,colFeq,cpc,cpcol,hz,cphr,cphh,red,T,tk,stackRows:d*(T.h/0.5)+e+f,c,d,e,f,cpb,wm,led,oh,pxw,pxh,px,full,half,spc,gpF:tk==="GP"?full:0,gpH:half,dmP:tk==="DM"?full:0,bpP:tk==="BP"?full:0,cases:Math.ceil(full/perCase),br,bb2:Math.floor(c/2),bb1:c%2,bt:br,
+  const K={balAuto:!fly&&!n(w.bal),balT,flown:fly,trim,cap,perCirc,colFeq,cpc,cpcol,hz,cphr,cphh,red,pred,T,tk,stackRows:d*(T.h/0.5)+e+f,c,d,e,f,cpb,wm,led,oh,pxw,pxh,px,full,half,spc,gpF:tk==="GP"?full:0,gpH:half,dmP:tk==="DM"?full:0,bpP:tk==="BP"?full:0,cases:Math.ceil(full/perCase),br,bb2:Math.floor(c/2),bb1:c%2,bt:br,
     rt1:br*Math.floor(oh+1e-9),rt05:br*((oh%1)>0.001?1:0),clamp:br*Math.ceil(oh*R.clamp-1e-9),bal,balb,ppb,plates:ppb*br,
     pxc,portc,runs,bruns:red?runs:0,xdm,xdb,sx:px?Math.max(1,Math.ceil(px/R.sxmax),Math.ceil(pxw/R.sxw),Math.ceil(pxh/R.sxh)):0,
     trunk:xdm+xdb,ej:c*Math.max(d+e-1,0),feq,circ,brk:Math.ceil(circ/R.cpbk),tj:Math.max(full+half-circ,0),dist:circ?Math.ceil(circ/R.distro):0,
@@ -475,6 +477,9 @@ function calc(w){
       K.gacP=r.att==="gac"?K.hb2*2+K.hb1:0;K.shkP=K.gacP;for(const t of TORDER){K["t10_"+t]=r.tk===t?r.sec.a:0;K["t8_"+t]=r.tk===t?r.sec.b:0;K["t5_"+t]=r.tk===t?r.sec.c:0}}}
   else{K.hb2=K.hb1=0}
   for(const key of ["mot_h","mot_o","mot_t","lc","mctl","mcab","gac6","shk58","gacP","shkP",...TORDER.flatMap(t=>["t10_"+t,"t8_"+t,"t5_"+t])])if(K[key]==null)K[key]=0;
+  /* redundancy (v2.24): data/XD redundancy and processor redundancy are independent */
+  K.cfg=red&&pred?"Full redundancy":red?"Data redundancy only":pred?"Processor redundancy only":"No redundancy";
+  K.sxb=pred?K.sx:0;K.trunkB=pred?K.trunk:0;K.vinP=K.sx;K.vinB=K.sxb;K.vda=pred&&S.fo&&S.fo.src==="Shared"?K.sx:0;
   K.w=w;
   return K;
 }
@@ -664,16 +669,19 @@ const ITEMS=[
  ["Chain hoist 1/2 ton","mot_h",0,"Per motor plan"],["Chain hoist 1 ton","mot_o",0,"Per motor plan"],["Chain hoist 2 ton","mot_t",0,"Per motor plan"],
  ["Load cell","lc",0,"One per motor, Load Cell SOP"],["Motor control 8-way","mctl",0,"Per wall; share if walls are together"],["Motor control cable","mcab",10,"Length by site"],
  ["GAC basket 6' (motor to truss)","gac6",0,"One per motor"],["Shackle 5/8\"","shk58",0,"Two per motor"],["GAC wrap at panel points","gacP",0,"Only with GAC attachment"],["Shackle 1/2\" (GAC wraps)","shkP",0,"Only with GAC attachment"],
- ["Processing"],["Brompton SX40","sx",0,""],["Brompton XD Box Units","xd",0,"Main + backup"],
- ["Data"],["SX40-to-XD 10G trunk (Cat6A or fiber)","trunk",10,"Often missing from ERF"],["ROE LED 0.75m Ethercon Cable","ej",10,"Panel to panel"],
- ["Home runs XD to wall (30 m / 50' / 25' / 10')","hr",10,"Split by length on site"],
+ ["Processing"],["Brompton SX40 (primary)","sx",0,"Primary processors"],["Brompton XD Box Units (primary)","xd",0,"Primary XDs on trunks A and C"],
+ ["Data"],["SX40-to-XD 10G trunk, primary processor (Cat6A or fiber)","trunk",10,"To X1 of every XD. Often missing from ERF"],["ROE LED 0.75m Ethercon Cable","ej",10,"Panel to panel"],
+ ["Home runs XD to wall, primary (30 m / 50' / 25' / 10')","hr",10,"Primary into the first tile. Split by length on site"],
  ["Power"],["LED TRUE1 0.65m Power Cable","tj",10,"Panel to panel"],["LED TRUE1 10m Power Cable","circ",10,"One per circuit"],
  ["19-pin Socapex to True1 Breakout","brk",0,"6 circuits each"],["LED Wall 19-pin Socapex 2.4k (25'/50'/100')","brk",0,"Length by site"],
- ["Motion Lab 24-Way 208v Distro","dist",0,""],["Access"],["Walls needing a boom lift","boomw",0,"Lift count set by schedule"]];
+ ["Motion Lab 24-Way 208v Distro","dist",0,""],["Access"],["Walls needing a boom lift","boomw",0,"Lift count set by schedule"],
+ ["Redundancy And Video"],["Brompton XD Box Units (redundant data)","xdb",0,"Mirrored on trunks B and D"],["Home runs XD to wall, redundant (30 m / 50' / 25' / 10')","bruns",10,"Redundancy into the last tile"],
+ ["Brompton SX40 (backup processor)","sxb",0,"Processor redundancy: one per primary SX40"],["SX40-to-XD 10G trunk, backup processor (Cat6A or fiber)","trunkB",10,"To X2 of every XD"],
+ ["Video input cable, primary processor","vinP",0,"One per processor, format by source"],["Video input cable, backup processor","vinB",0,"Processor redundancy"],["Video DA / splitter for shared source","vda",0,"Only when both processors share one source"]];
 
 function totals(){const T={},per=[];let walls=0,bal=0,px=0,circ=0,wt=0;
   for(const w of S.walls){const q=n(w.qty),k=calc(w);walls+=q;bal+=k.bal*q;px+=k.px*q;circ+=k.circ*q;wt+=k.wt*q;
-    k.xd=k.xdm+k.xdb;k.hr=k.runs+k.bruns;k.boomw=!k.flown&&k.oh>S.rules.boom?1:0;{const B=bracing31(k);for(const f of[12,10,8,6,5,3,2])k["pipe"+f]=B.rows*B.run.pipes.filter(x=>x===f).length;k.pswv=B.swivels;k.pcpl=B.couplers}
+    k.xd=k.xdm;k.hr=k.runs;k.boomw=!k.flown&&k.oh>S.rules.boom?1:0;{const B=bracing31(k);for(const f of[12,10,8,6,5,3,2])k["pipe"+f]=B.rows*B.run.pipes.filter(x=>x===f).length;k.pswv=B.swivels;k.pcpl=B.couplers}
     const W={};for(const it of ITEMS)if(it[1]){W[it[1]]=(k[it[1]]||0)*q;T[it[1]]=(T[it[1]]||0)+W[it[1]]}per.push({name:w.name||`Wall ${per.length+1}`,T:W})}
   return{T,walls,bal,px,circ,wt,per}}
 
@@ -706,11 +714,60 @@ function renderSpec(){const w=S.walls[S.sel],k=calc(w),T=k.T,ar=k.pxh?k.pxw/k.px
   $("dwg").innerHTML=w.img?`<img src="${esc(w.img)}" alt="LED drawing for ${esc(w.name||"wall")}">`:`<div class="empty">No drawing attached</div>`;
 }
 const L=i=>String.fromCharCode(65+i);
-function procPlan(k){const xs=[],per=k.xdm?Math.floor(k.c/k.xdm):0,ext=k.xdm?k.c%k.xdm:0,outsM=k.red?["A","C"]:["A","B","C","D"],outsB=["B","D"];let col=1;
-  for(let i=0;i<k.xdm;i++){const nc=per+(i<ext?1:0),from=col,to=col+nc-1;col+=nc;const ports=nc*k.portc,pxp=k.portc?k.pxc/k.portc:0,o=outsM[i%outsM.length],pos=Math.floor(i/outsM.length)+1;
-    xs.push({name:`XD ${k.red?L(i*2):L(i)}`,role:"Main",out:o,pos,cols:nc?`${from}${to>from?"-"+to:""}`:"-",ports,free:S.rules.pxd-ports,pxp});
-    if(k.red)xs.push({name:`XD ${L(i*2+1)}`,role:`Backup to XD ${L(i*2)}`,out:outsB[i%2],pos,cols:nc?`${from}${to>from?"-"+to:""}`:"-",ports,free:S.rules.pxd-ports,pxp,bu:1})}
+/* XD plan. IDs: P01-XD-A-01 = processor 01, trunk A, first XD on that trunk. With data redundancy, trunk A pairs only
+   with B and C only with D; the redundant XD sits in the same position on the paired trunk and uses the same port numbers
+   (Brompton closed-loop rule: same port of the same XD position on both trunks). */
+const p2=n_=>String(n_).padStart(2,"0");
+function procPlan(k){const xs=[],per=k.xdm?Math.floor(k.c/k.xdm):0,ext=k.xdm?k.c%k.xdm:0,outsM=k.red?["A","C"]:["A","B","C","D"],outsB=["B","D"],sx=Math.max(1,k.sx||1),pp=Math.ceil(k.xdm/sx)||1;let col=1;
+  for(let i=0;i<k.xdm;i++){const nc=per+(i<ext?1:0),from=col,to=col+nc-1;col+=nc;const ports=nc*k.portc,pxp=k.portc?k.pxc/k.portc:0,proc=Math.floor(i/pp)+1,li=i-(proc-1)*pp,o=outsM[li%outsM.length],pos=Math.floor(li/outsM.length)+1;
+    const id=`P${p2(proc)}-XD-${o}-${p2(pos)}`,cols=nc?`${from}${to>from?"-"+to:""}`:"-";
+    xs.push({name:id,role:"Primary",out:o,pos,proc,cols,from,to,ports,free:S.rules.pxd-ports,pxp});
+    if(k.red){const ob=outsB[outsM.indexOf(o)];xs.push({name:`P${p2(proc)}-XD-${ob}-${p2(pos)}`,role:`Redundant for ${id}`,out:ob,pos,proc,cols,from,to,ports,free:S.rules.pxd-ports,pxp,bu:1,pair:id})}}
   return xs}
+/* one data chain per XD output port in use; primary enters the first tile, redundancy enters the last tile */
+function chainPlan(k){const xs=procPlan(k),ch=[],tiles=k.portc?Math.ceil((k.d+k.e)/k.portc):0;
+  xs.filter(x=>!x.bu).forEach(x=>{const r=xs.find(y=>y.bu&&y.pair===x.name);for(let q=0;q<x.ports;q++){const col=x.from+Math.floor(q/k.portc),port=q+1;
+    ch.push({id:`${x.name}-${p2(port)}`,proc:x.proc,col,pri:x.name,port,red:r?r.name:"",rport:r?port:null,tiles:k.portc>1?Math.ceil((k.d+k.e)/k.portc):k.d+k.e,px:x.pxp,load:k.cap?x.pxp/k.cap:NaN,
+      cabP:`${x.name}-${p2(port)}-PRI`,cabR:r?`${r.name}-${p2(port)}-RED`:""})}});return ch}
+/* ===== Redundancy validation (v2.24). Design checks only; physical commissioning is separate. Sources: Brompton Tessera
+   manual, Redundancy Configuration (closed loop: trunk pairs A+B and C+D, same port on mirrored XDs, up to 50 fixtures per
+   chain, a port pair carries one port's capacity; processor redundancy: backup SX40 to XD X2, brief loss of video on failover). ===== */
+const FO_DEF={auto:"On",outLoss:"",vidLoss:"",delay:"",manual:"Front panel buttons + UI button",ret:"Off",src:"Shared"};
+const foGet=()=>({...FO_DEF,...(S.fo||{})});
+function redCheck(k){const xs=procPlan(k),ch=chainPlan(k),L=[],R=S.rules,add=(c,st,d)=>L.push([c,st,d]);
+  if(!k.px){add("Wall","WARNING","Enter columns and rows");return{L,st:"WARNING",ch,xs}}
+  if(k.red){const bad=xs.filter(x=>x.bu).filter(x=>{const m=xs.find(y=>y.name===x.pair);return !m||!({A:"B",C:"D"}[m.out]===x.out)||m.pos!==x.pos||m.proc!==x.proc||m.ports!==x.ports});
+    add("Trunk pairing (A+B, C+D, mirrored positions)",bad.length?"FAIL":"PASS",bad.length?`${bad.length} XD not mirrored`:`${xs.filter(x=>x.bu).length} redundant XD mirrored`);
+    add("Primary and redundant on separate XD units",xs.filter(x=>x.bu).every(x=>x.name!==x.pair)?"PASS":"FAIL","Primary on trunk A/C, redundancy on B/D");
+    add("Matching port numbers",ch.every(c=>c.port===c.rport)?"PASS":"FAIL","Each chain uses the same port on both XDs");
+    const mx=Math.max(0,...ch.map(c=>c.tiles));add("Tiles per closed-loop chain",mx<=50?"PASS":"FAIL",`${mx} tiles per chain (Brompton limit 50)`)}
+  else add("Data / XD redundancy","WARNING","Not selected: a cut data line drops tiles");
+  const ids=ch.map(c=>c.pri+"#"+c.port);add("Duplicate port assignments",new Set(ids).size===ids.length?"PASS":"FAIL",`${ch.length} chains, ${xs.filter(x=>!x.bu).length} primary XD`);
+  const over=xs.filter(x=>x.ports>R.pxd);add("XD outputs available",over.length?"FAIL":"PASS",over.length?`${over.length} XD over ${R.pxd} ports`:`${xs.filter(x=>!x.bu).reduce((a,x)=>a+x.free,0)} spare primary ports${k.red?", redundant ports reserved":""}`);
+  const ld=Math.max(0,...ch.map(c=>c.load));add("Output bandwidth per port",!isFinite(ld)?"WARNING":ld>1?"FAIL":ld>0.9?"WARNING":"PASS",isFinite(ld)?`${Math.round(ld*100)}% of ${fmt(k.cap)} px at ${n(k.w.bit)||10}-bit / ${n(k.w.fps)||60} Hz${k.red?" (pair carries one port's capacity)":""}`:"Port capacity missing");
+  const pl=k.px/(Math.max(1,k.sx)*R.sxmax);add("Processor pixel capacity",pl>1?"FAIL":pl>0.9?"WARNING":"PASS",`${Math.round(pl*100)}% across ${k.sx} primary SX40${k.pred?" (backup capacity not added)":""}`);
+  const chainMax=Math.max(0,...xs.map(x=>x.pos));add("XDs chained per trunk",isFinite(R.maxChain)?(chainMax>R.maxChain?"FAIL":"PASS"):"WARNING",isFinite(R.maxChain)?`${chainMax} of ${R.maxChain}`:"Limit missing (data file)");
+  if(k.pred){add("Backup processor allocated",k.sxb===k.sx?"PASS":"FAIL",`${k.sxb} backup for ${k.sx} primary SX40`);
+    add("Backup trunks to XD X2",k.trunkB===k.trunk?"PASS":"FAIL",`${k.trunkB} backup trunks for ${k.trunk} XD`);
+    add("Processor model and firmware match","WARNING","Confirm on site: same model, firmware and show file on both");
+    const fo=foGet();add("Failover settings",fo.auto==="On"&&fo.outLoss!==""?"PASS":"WARNING",fo.auto==="On"?(fo.outLoss!==""?`Auto, output loss ${fo.outLoss} s`:"Set the output loss time"):"Automatic failover off")}
+  const st=L.some(r=>r[1]==="FAIL")?"FAIL":L.some(r=>r[1]==="WARNING")?"WARNING":"PASS";return{L,st,ch,xs}}
+function failRows(k){const red=k.red,pr=k.pred,fo=foGet(),tl=k.d+k.e,chainTiles=k.portc>1?Math.ceil(tl/k.portc):tl,xdT=Math.min(k.c,Math.floor(S.rules.pxd/Math.max(1,k.portc)))*tl,
+    up=k.flown?"below":"above",tot=k.full+k.half,yes="Yes",no="No",na="Not configured",brief="Yes, brief loss";
+  return[["Primary data cable",`${chainTiles} tiles (one chain)`,red?"Redundant feed into the last tile":"None",red?yes:no,red?"None for this cable":"This chain"],
+   ["Redundant data cable","None",red?"Primary feed continues":na,red?yes:na,red?"Loop shows Errors Detected until fixed":"-"],
+   ["Inter-tile data cable",`Tiles ${up} the break`,red?"Tiles past the break fed from the redundant end":"None",red?yes:no,red?"None for one break":"Every tile past the break"],
+   ["Primary XD",`Up to ${xdT} tiles on that XD`,red?"Mirrored redundant XD feeds every chain from the last tile":"None",red?yes:no,red?"Redundant XD now carries all chains":"That XD"],
+   ["Redundant XD","None",red?"Primary XD continues":na,red?yes:na,red?"Redundancy lost on those chains":"-"],
+   ["Primary processor trunk",`Up to ${xdT} tiles`,red?"Paired redundant XD on trunk B/D":"None (processor failover does not cover a single trunk)",red?yes:no,red?"Trunk pair":"That trunk"],
+   ["Backup processor trunk","None",pr?"Primary processor continues":na,pr?yes:na,pr?"Processor protection lost for that XD":"-"],
+   ["Primary processor",`All ${tot} tiles`,pr?`Backup SX40 takes over${fo.auto==="On"?` (auto${fo.outLoss!==""?" after "+fo.outLoss+" s":""})`:" (manual)"}`:"None",pr?brief:no,pr?"Video source"+(fo.src==="Shared"?" (shared)":""):"Processor"],
+   ["Backup processor","None",pr?"Primary continues":na,pr?yes:na,pr?"Processor protection lost":"-"],
+   ["Primary video source",`All ${tot} tiles`,pr&&fo.src==="Independent"&&fo.vidLoss!==""?"Video loss detection switches to the backup processor and its own source":"None",pr&&fo.src==="Independent"&&fo.vidLoss!==""?brief:no,pr&&fo.src==="Independent"?"Backup source":"Video source"]]}
+function commissionList(k){const L=[["Design (in the app)","Redundancy report shows PASS or reviewed WARNING for every wall"],["Physical","Label every trunk and data cable with its ID (for example P01-XD-A-01-01-PRI)"],["Physical","Verify each XD is on its listed trunk and position, and ports match on primary and redundant XDs"]];
+  if(k.red)L.push(["Physical","Enable redundancy on the processor Network tab and check every loop shows Loop OK"],["Physical","Pull a primary data cable, then a redundant one, on a test chain; confirm tiles stay lit"]);
+  if(k.pred)L.push(["Physical","Same processor model, firmware and show file on primary and backup; roles set (primary / backup)"],["Physical","Primary SX40 to XD X1, backup SX40 to XD X2; separate power circuits for each processor"],["Physical","Failover enabled on both processors with the planned settings"],["Physical","Controlled failover test: trigger manual failover, confirm recovery and note the interruption; test return to primary"]);
+  L.push(["Physical","Video input connected to each processor and checked"]);return L}
 function powerPlan(k){const T=k.T,cs=[],R=S.rules;if(!k.circ)return cs;
   const add=(cols,full,half)=>{const w=full*T.w+half*(T.hw||0),wa=full*T.wa+half*(T.hwa||0);cs.push({cols,full,half,w,wa,a:w/R.volts})};
   if(k.hz){/* rows counted from the bottom (row 1); circuits numbered from the top row down, left to right */
@@ -720,18 +777,37 @@ function powerPlan(k){const T=k.T,cs=[],R=S.rules;if(!k.circ)return cs;
   else{for(let c=1;c<=k.c;c++){let left=k.d;for(let p=0;p<k.cpcol;p++){const f=Math.min(left,Math.floor(k.perCirc));left-=f;add(`${c} (part ${p+1})`,f,p===k.cpcol-1?k.e:0)}}}
   cs.forEach((x,j)=>{x.n=j+1;x.soc=Math.floor(j/R.cpbk)+1;x.pos=j%R.cpbk+1});return cs}
 const bar=p=>`<div class="bar" title="${Math.round(p*100)}%"><i class="${p>1?"f":p>0.8?"w":""}" style="width:${Math.min(100,p*100)}%"></i></div>`;
-function renderProc(){const w=S.walls[S.sel],k=calc(w),R=S.rules,xs=procPlan(k);
+function renderProc(){renderRed();const w=S.walls[S.sel],k=calc(w),R=S.rules,xs=procPlan(k);
   $("procT").textContent=`Processing: ${w.name||"wall"}`;
   const load=k.px/R.sxmax;
   $("procF").innerHTML=[["SX40",`${k.sx}`],["XD boxes",`${k.xdm+k.xdb} <small class="mt">${k.xdm} main${k.red?" + "+k.xdb+" backup":""}</small>`],["Data runs",`${k.runs+k.bruns} <small class="mt">${k.runs} main${k.red?" + "+k.bruns+" backup":""}</small>`],["SX40 load",`${Math.round(load*100)}% <small class="mt">${(k.px/1e6).toFixed(2)}M of 9M px</small>`]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
   $("xdT").innerHTML=`<thead><tr><th>XD</th><th>Role</th><th>SX40 output</th><th>Columns</th><th class="n">Ports used</th><th class="n">Free</th><th class="n">Px per port</th><th>Port load</th></tr></thead><tbody>`+
    xs.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.role}</td><td>Output ${x.out}${x.pos>1?` (chain ${x.pos})`:""}</td><td>${x.cols}</td><td class="n">${x.ports}</td><td class="n">${x.free}</td><td class="n">${fmt(x.pxp)}</td><td>${bar(x.pxp/k.cap)}</td></tr>`).join("")+`</tbody>`;
-  const dc=[["SX40 to XD 10G trunks","Cat6A copper or single-mode fiber",k.trunk],["XD to wall, main runs","Data starts at the bottom panel, one column per port",k.runs],
-    ...(k.red?[["XD to wall, backup runs","Loop back into the top panel of each column",k.bruns]]:[]),["Panel-to-panel jumpers","ROE 0.75 m etherCON, inside each column",k.ej]];
+  const dc=[["SX40 to XD 10G trunks","Cat6A copper or single-mode fiber",k.trunk],["XD to wall, primary runs",k.flown?"Primary into the top tile of each chain (flown wall)":"Primary into the bottom tile of each chain (ground wall)",k.runs],
+    ...(k.red?[["XD to wall, redundant runs",`From the mirrored XD (same port) into the last tile, at the ${k.flown?"bottom":"top"}`,k.bruns]]:[]),["Panel-to-panel jumpers","ROE 0.75 m etherCON, inside each column",k.ej]];
   $("dcT").innerHTML=`<thead><tr><th>Run</th><th>Note</th><th class="n">Qty</th></tr></thead><tbody>`+dc.map(r=>`<tr><td>${r[0]}</td><td class="note">${r[1]}</td><td class="n"><b>${r[2]}</b></td></tr>`).join("")+`</tbody>`;
   const chainMax=Math.max(0,...xs.map(x=>x.pos));
   $("procN").textContent=`Port capacity ${fmt(k.cap)} px at ${n(w.bit)||10}-bit / ${n(w.fps)||60} Hz (525K at 8-bit 60 Hz, scaled). ${k.portc>1?`Each column needs ${k.portc} ports.`:`Each column fits on one port (${fmt(k.pxc)} px).`}${chainMax>R.maxChain?" Too many XDs chained on one output: add an SX40.":""} ${k.pxw>R.sxw||k.pxh>R.sxh?"Canvas is over 4096 x 2160.":""}`;
 }
+/* Redundancy card on the Processing step: settings, validation, data chains, failure table, failover plan, checklist */
+function renderRed(){const el=$("redBox");if(!el)return;const w=S.walls[S.sel];if(!w){el.innerHTML="";return}const k=calc(w),V=redCheck(k),fo=foGet(),cls=st=>st==="PASS"?"ok":st==="FAIL"?"bad":"warn";
+  const chk=S.comm&&S.comm[w.id]||{};
+  el.innerHTML=`<div class="form" style="margin-bottom:10px"><label>Data / XD redundancy<select id="rR"><option>Yes</option><option>No</option></select></label><label>Processor redundancy<select id="rP"><option>No</option><option>Yes</option></select></label>
+    <div><span class="lbl" style="display:block;font-size:13px;color:var(--mute);margin-bottom:6px">Configuration</span><b>${k.cfg}</b> <span class="rst ${cls(V.st)}">${V.st}</span></div></div>
+  <p class="note">Primary: ${Array.from({length:Math.max(1,k.sx)},(_,i)=>`P${p2(i+1)}-PRI`).join(", ")}${k.pred?`. Backup: ${Array.from({length:k.sxb},(_,i)=>`P${p2(i+1)}-RED`).join(", ")} (to XD X2). Backup capacity is not added to usable capacity.`:"."}${k.red?" Trunk A pairs with B and C with D; redundant XDs mirror the primary positions and port numbers.":""}</p>
+  <h3 class="sh">Validation (design)</h3><div class="scroll"><table class="stack"><thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead><tbody>${V.L.map(r=>`<tr><td>${esc(r[0])}</td><td><span class="rst ${cls(r[1])}">${r[1]}</span></td><td class="note">${esc(r[2])}</td></tr>`).join("")}</tbody></table></div>
+  <details class="cfind"><summary>Data chains (${V.ch.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>Chain</th><th>Primary XD / port</th><th>Redundant XD / port</th><th class="n">Column</th><th class="n">Tiles</th><th class="n">Pixel load</th><th class="n">Bandwidth</th><th>Cables</th></tr></thead><tbody>${V.ch.map(c=>`<tr><td><b>${c.id}</b></td><td>${c.pri} / ${c.port}</td><td>${c.red?c.red+" / "+c.rport:"-"}</td><td class="n">${c.col}</td><td class="n">${c.tiles}</td><td class="n">${fmt(c.px)}</td><td class="n">${isFinite(c.load)?Math.round(c.load*100)+"%":"-"}</td><td class="note">${c.cabP}${c.cabR?"<br>"+c.cabR:""}</td></tr>`).join("")}</tbody></table></div></details>
+  <details class="cfind"><summary>Failure validation</summary><div class="scroll"><table class="stack"><thead><tr><th>Failure</th><th>Affected tiles</th><th>Alternate path</th><th>Video recovery</th><th>Remaining single point of failure</th></tr></thead><tbody>${failRows(k).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="note">${r[4]}</td></tr>`).join("")}</tbody></table></div><p class="note">Processor failover is not seamless: expect a brief loss of video. Only protection supported by this configuration is listed.</p></details>
+  ${k.pred?`<details class="cfind"><summary>Processor failover plan (documents the intended settings; does not configure the processors)</summary><div class="form" style="margin-top:8px">
+    <label>Automatic failover<select data-fo="auto"><option>On</option><option>Off</option></select></label><label>Output loss detection (s)<input data-fo="outLoss" type="number" min="0" step="0.5" inputmode="decimal"></label>
+    <label>Video input loss detection (s, blank = off)<input data-fo="vidLoss" type="number" min="0" step="0.5" inputmode="decimal"></label><label>Failover delay (s)<input data-fo="delay" type="number" min="0" step="0.5" inputmode="decimal"></label>
+    <label>Manual failover<select data-fo="manual"><option>Front panel buttons + UI button</option><option>Front panel buttons</option><option>UI button</option><option>Not used</option></select></label>
+    <label>Automatic return to primary<select data-fo="ret"><option>Off</option><option>On</option></select></label><label>Video sources<select data-fo="src"><option>Shared</option><option>Independent</option></select></label></div></details>`:""}
+  <details class="cfind"><summary>Commissioning checklist</summary><p class="note">The app checks the design. These items are checked on site with the installed system.</p>${commissionList(k).map(([a,b],i)=>`<label class="cklbl" style="margin:6px 0"><input type="checkbox" data-cm="${i}"${chk[i]?" checked":""}> <span>${a==="Physical"?"":"<b>In app:</b> "}${esc(b)}</span></label>`).join("")}</details>`;
+  $("rR").value=w.red==="No"?"No":"Yes";$("rP").value=w.pred==="Yes"?"Yes":"No";
+  $("rR").onchange=e=>{w.red=e.target.value;save();all()};$("rP").onchange=e=>{w.pred=e.target.value;save();all()};
+  el.querySelectorAll("[data-fo]").forEach(x=>{x.value=fo[x.dataset.fo]??"";x.onchange=()=>{S.fo={...foGet(),[x.dataset.fo]:x.value};save();all()}});
+  el.querySelectorAll("[data-cm]").forEach(x=>x.onchange=()=>{if(window.BH&&BH.ensureIds)BH.ensureIds();S.comm=S.comm||{};const m=S.comm[w.id]=S.comm[w.id]||{};m[x.dataset.cm]=x.checked;save()})}
 function renderPow(){const w=S.walls[S.sel],k=calc(w),R=S.rules,cs=powerPlan(k),T=k.T;
   $("powT").textContent=`Power: ${w.name||"wall"}`;
   const mx=cs.reduce((s,x)=>s+x.w,0),av=cs.reduce((s,x)=>s+x.wa,0),lim=R.amps*R.pf,worst=Math.max(0,...cs.map(x=>x.a));
@@ -861,7 +937,7 @@ function renderWall(){renderCurve();renderSpec();renderProc();renderPow();render
   $("wname").textContent=`${w.name||"Untitled wall"}${n(w.qty)>1?" x "+n(w.qty):""}`;
   $("l_d").textContent=k.tk==="GP"?"Full panel rows":"LED tile rows";$("l_dd").textContent=k.tk==="GP"?"500 x 1000":"500 x 500";$("l_ed").textContent=`500 x 500, ${k.flown?"bottom":"top"} of wall`;$("w_e").style.display=k.T.half?"":"none";
   const F=[["LED image",`${ft(k.wm)} x ${ft(k.led)} <small class="mt">${k.wm.toFixed(2)} x ${k.led.toFixed(2)} m</small>`],[k.flown?"LED top AFF":"Overall height",`${ft(k.oh)} <small class="mt">${k.oh.toFixed(2)} m</small>`],["Image bottom AFF",`${ft(k.flown?k.trim:k.f*0.5)} <small class="mt">${(k.flown?k.trim:k.f*0.5).toFixed(2)} m</small>`],
-    ["Resolution",`${k.pxw} x ${k.pxh}`],["Panels",`${k.full} <small>${k.tk==="GP"?"full panels":"tiles"}</small>${k.half?" + "+k.half+" <small>half panels</small>":""}`],
+    ["Resolution",`${k.pxw} x ${k.pxh}`],["Redundancy",`${k.cfg.replace(" redundancy","").replace("Data redundancy only","Data only")}`],["Panels",`${k.full} <small>${k.tk==="GP"?"full panels":"tiles"}</small>${k.half?" + "+k.half+" <small>half panels</small>":""}`],
     k.flown&&k.rig?["Motors",`${k.rig.nm} <small>x ${k.rig.M.short} · ${k.rig.T.short}${k.rig.ok?"":" · check"}</small>`]:["Braces",`${k.br} <small>${k.ppb} plates each</small>`],["Data",`${k.runs} <small>runs · ${k.xdm+k.xdb} XD</small>`],
     ["Power",`${k.circ} <small>x 20 A · ${k.brk} Socapex</small>`]];
   $("figs").innerHTML=F.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
@@ -872,7 +948,7 @@ function renderWall(){renderCurve();renderSpec();renderProc();renderPow();render
 function renderWallSel(){const sel=$("wallSel");if(!sel)return;if(!S.walls.length){sel.innerHTML="<option>No walls yet</option>";$("wallPos").textContent="";return}sel.innerHTML=S.walls.map((w,i)=>{const k=calc(w);return`<option value="${i}"${i===S.sel?" selected":""}>${esc(w.name||"Wall "+(i+1))} · ${k.c} x ${k.d}${k.e?" +"+k.e+"h":""} ${k.tk}${k.flown?" flown":""}</option>`}).join("");$("wallPos").textContent=`${S.sel+1} of ${S.walls.length}`}
 function renderTabs(){renderWallSel();$("tabs").innerHTML=S.walls.map((w,i)=>`<button class="tab" role="tab" aria-selected="${i===S.sel}" data-i="${i}">${esc(w.name||"Wall "+(i+1))}${n(w.qty)>1?" x"+n(w.qty):""}${i===S.sel?`<span class="tabx" data-del="1" role="button" aria-label="Delete ${esc(w.name||"wall")}">&times;</span>`:""}</button>`).join("")+`<button class="tab add" id="addw">+ Add wall</button>`}
 
-const FK=["name","t","sup","trim","tr","mot","nm","att","grid","mode","du","dw","dh","ds","qty","c","d","e","f","bal","cpb","red"],TXT=["name","red","t","mode","du","sup","tr","mot","att"];
+const FK=["name","t","sup","trim","tr","mot","nm","att","grid","mode","du","dw","dh","ds","qty","c","d","e","f","bal","cpb","red","pred"],TXT=["name","red","pred","t","mode","du","sup","tr","mot","att"];
 function fillForm(){const w=S.walls[S.sel];for(const k of FK)$("f_"+k).value=w[k]??({t:"GP",mode:"tiles",du:"ft",sup:"gs",tr:"auto",mot:"o",att:"bar"}[k]??"");$("wform").classList.toggle("flown",w.sup==="fly");if(!n(w.bal))$("f_bal").value="";if(!n(w.cpb))$("f_cpb").value=1;modeUI();nameUI()}
 const WNAMES=["House Left","Upstage Center","House Right","Delay 1","Delay 2"];
 function nameUI(){const v=$("f_name").value,pre=WNAMES.includes(v);$("f_nameSel").value=pre?v:"";$("f_name").hidden=pre}
@@ -1164,8 +1240,9 @@ function shRig(P,w,k,ctx){const R=S.rules,r=k.rig,ck=checks(k),fails=ck.filter(c
   hy=notes(P,HX,hy+4,HW2,"SOP Notes",["Any deviation from this plan needs written approval from the Regional Rigging Manager, with diagram, calculations and justification.","Only Rigging Leadership approved gear. Tag out compromised equipment.","Truss must be rated equal to or higher than the truss on the Rigging Advance.","Follow ROE and truss manufacturer instructions; no climbing on the LED or hanging bars."]);
   const sy=Math.min(Math.max(hy+46,640),730);P.text(HX,sy-34,"Sign-off",{s:10,f:"cb"});P.line(HX,sy-29,CX1,sy-29,{stroke:INK,lw:0.8});[["Rigging lead",HX],["LED lead",HX+176],["Date",HX+352]].forEach(([l,x])=>{P.line(x,sy,x+150,sy,{stroke:INK,lw:0.6});P.text(x,sy+10,l,{s:6.8,fill:MUTE})})}
 
+const CPRI="#16a34a",CRED="#f59e0b",CTRP="#2563eb",CTRB="#7c3aed";/* primary data green solid, redundant data amber dashed, primary processor trunk blue solid, backup processor trunk purple dashed */
 function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.rules;
-  header(P,ctx,"Data Wiring",subLine(w,k),[["Main runs",String(k.runs),`${k.portc>1?k.portc+" ports":"1 port"} per column`],["Backup runs",String(k.bruns),k.red?`loop at ${k.flown?"bottom":"top"}`:"no redundancy"],["XD boxes",String(k.xdm+k.xdb),`${k.xdm} main + ${k.xdb} backup`],["SX40 load",Math.round(k.px/R.sxmax*100)+"%",`${(k.px/1e6).toFixed(2)}M of 9M px`]]);
+  header(P,ctx,"Data Wiring",subLine(w,k),[["Primary runs",String(k.runs),`${k.portc>1?k.portc+" ports":"1 port"} per column`],["Redundant runs",String(k.bruns),k.red?`into the last tile (${k.flown?"bottom":"top"})`:"no data redundancy"],["XD boxes",String(k.xdm+k.xdb),k.red?`${k.xdm} primary + ${k.xdb} redundant`:`${k.xdm} primary`],["SX40 load",Math.round(k.px/(Math.max(1,k.sx)*R.sxmax)*100)+"%",`${(k.px/1e6).toFixed(2)}M px on ${k.sx} primary SX40${k.pred?` + ${k.sxb} backup`:""}`]]);
   bubble(P,CX0,112,1,"Data Path","Rear view mirrored to front for clarity  |  Scale: NTS");
   const colXD=[];let ci=0;mains.forEach((m,mi)=>{const [a,b]=m.cols==="-"?[1,0]:m.cols.split("-").map(Number);const nc=(b||a)-a+1;for(let j=0;j<nc;j++)colXD[ci++]={mi,port:j*k.portc+1}});
   const g=elev(P,k,{x:110,y:150,w:620,h:330},(i,r)=>{const p=PAL[(colXD[i]||{mi:0}).mi%PAL.length];return (i+r)%2?p[0]:p[1]});
@@ -1177,9 +1254,9 @@ function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.ru
     const segs=k.d+k.e,sh=(g.ledB-g.top)/segs;for(let r=1;r<segs;r++)fly?arrowHead(P,cx,g.top+r*sh-4,"d","#fff",2.6):arrowHead(P,cx,g.ledB-r*sh+4,"u","#fff",2.6);
     {const p0=(colXD[i]||{port:i+1}).port,lab=k.portc>1?`${p0}-${p0+k.portc-1}`:String(p0);
       if(k.portc>1){/* this column needs more than one XD port: show the whole range (e.g. 1-2), not just the first port */
-        const ts=Math.min(cr*1.0,(cw-3)/Math.max(1,tw(lab,1,"cb"))),pw=Math.min(cw-1.5,tw(lab,ts,"cb")+cr*0.7);P.path(rr(cx-pw/2,pY-cr,pw,2*cr,cr),{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,pY+ts*0.36,lab,{s:ts,f:"cb",align:"c"})}
-      else{P.circ(cx,pY,cr,{fill:"#fff",stroke:INK,lw:0.7});P.text(cx,pY+cr*0.38,lab,{s:cr*1.05,f:"cb",align:"c"})}}
-    if(k.red){P.circ(cx,bY,cr,{fill:INK,stroke:"#fff",lw:0.7});P.text(cx,bY+cr*0.38,"B",{s:cr*0.95,f:"cb",align:"c",fill:"#fff"})}}
+        const ts=Math.min(cr*1.0,(cw-3)/Math.max(1,tw(lab,1,"cb"))),pw=Math.min(cw-1.5,tw(lab,ts,"cb")+cr*0.7);P.path(rr(cx-pw/2,pY-cr,pw,2*cr,cr),{fill:"#fff",stroke:CPRI,lw:1.4});P.text(cx,pY+ts*0.36,lab,{s:ts,f:"cb",align:"c"})}
+      else{P.circ(cx,pY,cr,{fill:"#fff",stroke:CPRI,lw:1.4});P.text(cx,pY+cr*0.38,lab,{s:cr*1.05,f:"cb",align:"c"})}}
+    if(k.red){P.circ(cx,bY,cr,{fill:CRED,stroke:"#fff",lw:0.7});P.text(cx,bY+cr*0.38,"R",{s:cr*0.95,f:"cb",align:"c",fill:INK})}}
   // brackets per XD under wall
   /* labels are staggered onto extra rows (with a thin leader line) so neighbouring labels never overlap */
   const rowEnd=[];mains.forEach((m,mi)=>{const [a,b]=m.cols==="-"?[1,0]:m.cols.split("-").map(Number);const col=PAL[mi%PAL.length][0],x1=g.colX(a-1)+2,x2=g.colX((b||a))-2,y=g.yb+12;P.line(x1,y,x2,y,{stroke:col,lw:2.2});P.line(x1,y-4,x1,y,{stroke:col,lw:1});P.line(x2,y-4,x2,y,{stroke:col,lw:1});
@@ -1189,33 +1266,44 @@ function shData(P,w,k,ctx){const xs=procPlan(k),mains=xs.filter(x=>!x.bu),R=S.ru
   // notes + legend
   const NX=770,NW=CX1-NX;let y=notes(P,NX,112,NW,"Data Requirements",[
     k.portc>1?`${k.portc} ports per column (${fmt(k.pxc)} px per column exceeds one port).`:`${k.d} ${k.tk==="GP"?"full panels":"tiles"}${k.e?` + ${k.e} half panel${k.e>1?"s":""}`:""} per port, one column per XD output (${fmt(k.pxc)} px of ${fmt(k.cap)}).`,
-    `${k.runs} main runs${k.red?` and ${k.bruns} backup runs`:""} across ${k.xdm+k.xdb} XD boxes.`,
+    `${k.runs} primary runs${k.red?` and ${k.bruns} redundant runs`:""} across ${k.xdm+k.xdb} XD boxes. ${k.cfg}.`,
     k.flown?"Flown wall: primary data enters at the top LED panel of each column and runs down.":"Ground wall: primary data enters at the bottom LED panel of each column and runs up.",
-    k.red?`Backup line from the paired XD connects to the ${k.flown?"bottom":"top"} panel of the same column, closing the loop.`:`No redundancy: a cut line drops the panels ${k.flown?"below":"above"} it.`,
+    k.red?`Redundant line from the mirrored XD (same port) connects to the ${k.flown?"bottom":"top"} panel of the same column, closing the loop.`:`No redundancy: a cut line drops the panels ${k.flown?"below":"above"} it.`,
     "SX40 to XD trunks are 10G: Cat6A copper or fiber.","Label every run at both ends: wall, XD, port."]);
   y+=8;P.text(NX,y,"Legend",{s:10,f:"cb"});P.line(NX,y+5,CX1,y+5,{stroke:INK,lw:0.8});y+=20;
-  mains.forEach((m,mi)=>{swatch(P,NX,y,PAL[mi%PAL.length][0],PAL[mi%PAL.length][1]);P.text(NX+24,y,`${m.name} main, output ${m.out}${k.red?`  |  ${xs[xs.indexOf(m)+1].name} backup, output ${xs[xs.indexOf(m)+1].out}`:""}`,{s:7.6,f:"m"});y+=14});
-  P.circ(NX+5,y-3,4.5,{fill:"#fff",stroke:INK,lw:0.7});P.text(NX+5,y-1.2,"1",{s:5,f:"cb",align:"c"});P.text(NX+24,y,k.portc>1?`Main input, XD port numbers (${k.portc} ports per column)`:"Main input, XD port number",{s:7.6});y+=14;
-  if(k.red){P.circ(NX+5,y-3,4.5,{fill:INK});P.text(NX+5,y-1.2,"B",{s:5,f:"cb",align:"c",fill:"#fff"});P.text(NX+24,y,"Backup input from paired XD",{s:7.6});y+=14}
+  mains.forEach((m,mi)=>{swatch(P,NX,y,PAL[mi%PAL.length][0],PAL[mi%PAL.length][1]);P.text(NX+24,y,`${m.name} primary, trunk ${m.out}${k.red?`  |  ${xs[xs.indexOf(m)+1].name} redundant, trunk ${xs[xs.indexOf(m)+1].out}`:""}`,{s:7.6,f:"m"});y+=14});
+  P.circ(NX+5,y-3,4.5,{fill:"#fff",stroke:CPRI,lw:1.2});P.text(NX+5,y-1.2,"1",{s:5,f:"cb",align:"c"});P.text(NX+24,y,k.portc>1?`Primary data (green) into the first tile, XD port numbers (${k.portc} ports per column)`:"Primary data (green) into the first tile, XD port number",{s:7.6});y+=14;
+  if(k.red){P.circ(NX+5,y-3,4.5,{fill:CRED});P.text(NX+5,y-1.2,"R",{s:5,f:"cb",align:"c",fill:INK});P.text(NX+24,y,"Redundant data (amber) from the mirrored XD into the last tile, same port",{s:7.6});y+=14}
+  P.text(NX,y,`Redundancy: ${k.cfg}`,{s:7.6,f:"cb"});y+=14;
   y+=10;P.text(NX,y,"Port Load",{s:10,f:"cb"});P.line(NX,y+5,CX1,y+5,{stroke:INK,lw:0.8});y+=12;
   tbl(P,NX,y,[{h:"",w:NW-90},{h:"",w:90,a:"r",f:"m"}],[["Pixels per column",fmt(k.pxc)],["Port capacity at "+(n(w.bit)||10)+"-bit / "+(n(w.fps)||60)+" Hz",fmt(k.cap)],["Load per port",Math.round(k.pxc/Math.max(1,k.portc)/k.cap*100)+"%"],["Spare XD ports",String(xs.filter(x=>!x.bu).reduce((a,x)=>a+x.free,0))],["SX40 canvas",`${k.pxw} x ${k.pxh} of 4096 x 2160`]],{noHead:1,rh:14,s:7.6});
   // signal flow
   bubble(P,CX0,540,2,"Signal Flow","Brompton Tessera SX40 to XD distribution");
-  const sx={x:CX0,y:566,w:160,h:150};P.path(rr(sx.x,sx.y,sx.w,sx.h,4),{fill:"#1b1e24"});
-  P.text(sx.x+12,sx.y+20,"Brompton Tessera SX40",{s:9,f:"cb",fill:"#fff"});P.text(sx.x+12,sx.y+32,`Processor${k.sx>1?"s x"+k.sx:" 1"}  |  ${n(w.bit)||10}-bit / ${n(w.fps)||60} Hz`,{s:6.8,fill:"#b9bec7"});
-  P.text(sx.x+12,sx.y+48,"Canvas",{s:6.2,f:"cm",fill:"#8a909a"});P.text(sx.x+12,sx.y+59,`${k.pxw} x ${k.pxh}`,{s:9,f:"cm",fill:"#fff"});
-  const ld=k.px/R.sxmax;P.rect(sx.x+12,sx.y+68,sx.w-24,5,{fill:"#3a3f48"});P.rect(sx.x+12,sx.y+68,(sx.w-24)*Math.min(1,ld),5,{fill:ld>1?RED:"#3fbf6f"});P.text(sx.x+12,sx.y+84,`${Math.round(ld*100)}% of 9M px`,{s:6.6,fill:"#b9bec7"});
-  const outs=["A","B","C","D"],oy=o=>sx.y+100+outs.indexOf(o)*12;outs.forEach(o=>{const used=xs.some(x=>x.out===o);P.rect(sx.x+sx.w-22,oy(o)-6,16,9,{fill:used?"#fff":"#3a3f48"});P.text(sx.x+sx.w-14,oy(o)+1.2,o,{s:6.4,f:"cb",align:"c",fill:used?INK:"#8a909a"});P.text(sx.x+sx.w-26,oy(o)+1.2,used?"10G out":"spare",{s:6,fill:"#8a909a",align:"r"})});
+  const pr=k.pred,sx={x:CX0,y:566,w:160,h:pr?78:150};P.path(rr(sx.x,sx.y,sx.w,sx.h,4),{fill:"#1b1e24"});P.rect(sx.x,sx.y,4,sx.h,{fill:CTRP});
+  const pids=Array.from({length:Math.max(1,k.sx)},(_,i)=>`P${p2(i+1)}`);
+  const pt=pids.map(p=>p+"-PRI").join(", ");P.text(sx.x+12,sx.y+17,pt,{s:Math.min(8.4,(sx.w-50)/Math.max(1,tw(pt,1,"cb"))),f:"cb",fill:"#fff"});P.text(sx.x+12,sx.y+28,"Tessera SX40, primary",{s:6.2,fill:"#b9bec7"});
+  const ld=k.px/(Math.max(1,k.sx)*R.sxmax);P.text(sx.x+12,sx.y+39,`Canvas ${k.pxw} x ${k.pxh}`,{s:6.2,f:"cm",fill:"#fff"});P.text(sx.x+12,sx.y+49,`${Math.round(ld*100)}%  |  ${n(w.bit)||10}-bit / ${n(w.fps)||60} Hz`,{s:6.2,fill:"#b9bec7"});
+  P.rect(sx.x+12,sx.y+53,sx.w-60,3.5,{fill:"#3a3f48"});P.rect(sx.x+12,sx.y+53,(sx.w-60)*Math.min(1,ld),3.5,{fill:ld>1?RED:"#3fbf6f"});P.text(sx.x+12,sx.y+68,"Video in"+(pr?`: ${foGet().src.toLowerCase()} source`:": source"),{s:6.2,fill:"#b9bec7"});
+  const outs=["A","B","C","D"],oyF=(b,o)=>b.y+(b.h>100?100:20)+outs.indexOf(o)*(b.h>100?12:13),oy=o=>oyF(sx,o);
+  const outBox=(b,col)=>outs.forEach(o=>{const used=xs.some(x=>x.out===o),yy=oyF(b,o);P.rect(b.x+b.w-22,yy-6,16,9,{fill:used?"#fff":"#3a3f48"});P.text(b.x+b.w-14,yy+1.2,o,{s:6.4,f:"cb",align:"c",fill:used?col:"#8a909a"});P.text(b.x+b.w-26,yy+1.2,used?"10G":"spare",{s:5.8,fill:"#8a909a",align:"r"})});
+  outBox(sx,CTRP);let sb=null;
+  if(pr){sb={x:CX0,y:652,w:160,h:72};P.path(rr(sb.x,sb.y,sb.w,sb.h,4),{fill:"#1b1e24"});P.rect(sb.x,sb.y,4,sb.h,{fill:CTRB});const bt=pids.map(p=>p+"-RED").join(", ");P.text(sb.x+12,sb.y+17,bt,{s:Math.min(8.4,(sb.w-50)/Math.max(1,tw(bt,1,"cb"))),f:"cb",fill:"#fff"});
+    P.text(sb.x+12,sb.y+28,"Tessera SX40, backup",{s:6.2,fill:"#b9bec7"});P.text(sb.x+12,sb.y+40,"Same show file",{s:6.2,fill:"#b9bec7"});P.text(sb.x+12,sb.y+50,"and firmware",{s:6.2,fill:"#b9bec7"});P.text(sb.x+12,sb.y+64,"Video in: "+(foGet().src==="Shared"?"shared via DA":"own source"),{s:6.2,fill:"#b9bec7"});outBox(sb,CTRB)}
   const show=xs.slice(0,8),perRow=4,XW=200,XH=72,X0=250;
   show.forEach((x,i)=>{const col=i%perRow,row=Math.floor(i/perRow),bx=X0+col*XW,by=572+row*XH,mi=Math.floor(i/(k.red?2:1)),p=PAL[mi%PAL.length];
-    P.text(bx,by+6,x.name,{s:9,f:"cb"});P.text(bx+tw(x.name,9,"cb")+6,by+6,x.bu?"BACKUP":"MAIN",{s:6.4,f:"cm",fill:x.bu?MUTE:p[0]});P.text(bx+180,by+6,`Output ${x.out}${x.pos>1?" / chain "+x.pos:""}`,{s:6.8,f:"m",fill:MUTE,align:"r"});
+    P.text(bx,by+6,x.name,{s:8.2,f:"cb"});P.text(bx+tw(x.name,8.2,"cb")+5,by+6,x.bu?"REDUNDANT":"PRIMARY",{s:6,f:"cm",fill:x.bu?CRED:CPRI});P.text(bx+180,by+6,`Trunk ${x.out}${pr?"  X1 + X2":"  X1"}`,{s:6.4,f:"m",fill:MUTE,align:"r"});
     P.path(rr(bx,by+11,180,24,3),{fill:"#24272d"});
-    for(let q=0;q<10;q++){const used=q<x.ports,px=bx+14+q*17;P.circ(px,by+23,5.4,{fill:used?(x.bu?"#fff":p[0]):"#3a3f48",stroke:used?(x.bu?p[0]:"#fff"):"#555",lw:used?1:0.4});if(used)P.text(px,by+25.2,String(q+1),{s:5.6,f:"cb",align:"c",fill:x.bu?INK:"#fff"})}
-    P.text(bx,by+46,`Columns ${x.cols}  |  ${x.ports} of 10 ports  |  ${fmt(x.pxp)} px/port`,{s:6.8,fill:MUTE});
-    const lane=sx.x+sx.w+10+i*6,yO=oy(x.out),yB=by+56+(i%perRow)*3.2,ex=bx+176,o={stroke:x.bu?MUTE:RED,lw:0.9,dash:x.bu?[3,2]:null};
-    P.line(sx.x+sx.w-6,yO,lane,yO,o);P.line(lane,yO,lane,yB,o);P.line(lane,yB,ex,yB,o);P.line(ex,yB,ex,by+37,o);arrowHead(P,ex,by+36,"u",x.bu?MUTE:RED,2.6)});
+    for(let q=0;q<10;q++){const used=q<x.ports,px=bx+14+q*17;P.circ(px,by+23,5.4,{fill:used?(x.bu?CRED:CPRI):"#3a3f48",stroke:used?"#fff":"#555",lw:used?1:0.4});if(used)P.text(px,by+25.2,String(q+1),{s:5.6,f:"cb",align:"c",fill:x.bu?INK:"#fff"})}
+    P.text(bx,by+46,`Columns ${x.cols}  |  ${x.ports}/10 ports  |  ${fmt(x.pxp)} px/port`,{s:6,fill:MUTE});
+    const lane=sx.x+sx.w+8+i*5,yO=oy(x.out),yB=by+52+(i%perRow)*2.4,ex=bx+176,o={stroke:CTRP,lw:0.9};
+    P.line(sx.x+sx.w-6,yO,lane,yO,o);P.line(lane,yO,lane,yB,o);P.line(lane,yB,ex,yB,o);P.line(ex,yB,ex,by+37,o);arrowHead(P,ex,by+36,"u",CTRP,2.6);P.text(ex+2,by+43,"X1",{s:5,f:"cb",fill:CTRP});
+    if(sb){const lane2=sx.x+sx.w+50+i*5,yO2=oyF(sb,x.out),yB2=by+61+(i%perRow)*2.4,ex2=bx+164,o2={stroke:CTRB,lw:0.9,dash:[3,2]};
+      P.line(sb.x+sb.w-6,yO2,lane2,yO2,o2);P.line(lane2,yO2,lane2,yB2,o2);P.line(lane2,yB2,ex2,yB2,o2);P.line(ex2,yB2,ex2,by+37,o2);arrowHead(P,ex2,by+36,"u",CTRB,2.6);P.text(ex2+2,by+43,"X2",{s:5,f:"cb",fill:CTRB})}});
   if(xs.length>8)P.text(X0,725,`+ ${xs.length-8} more XD boxes, see Calculator Summary.`,{s:7.4,fill:MUTE});
-  P.line(X0,738,X0+20,738,{stroke:RED,lw:0.9});P.text(X0+26,740.5,"Main 10G trunk",{s:6.8,fill:MUTE});P.line(X0+110,738,X0+130,738,{stroke:MUTE,lw:0.9,dash:[3,2]});P.text(X0+136,740.5,"Backup 10G trunk",{s:6.8,fill:MUTE})}
+  P.line(X0,738,X0+20,738,{stroke:CTRP,lw:0.9});P.text(X0+26,740.5,"Primary processor 10G trunk (to X1)",{s:6.8,fill:MUTE});
+  if(pr){P.line(X0+170,738,X0+190,738,{stroke:CTRB,lw:0.9,dash:[3,2]});P.text(X0+196,740.5,"Backup processor 10G trunk (to X2)",{s:6.8,fill:MUTE})}
+  P.line(X0+(pr?340:170),738,X0+(pr?360:190),738,{stroke:CPRI,lw:1.2});P.text(X0+(pr?366:196),740.5,"Primary LED data",{s:6.8,fill:MUTE});
+  if(k.red){P.line(X0+(pr?440:270),738,X0+(pr?460:290),738,{stroke:CRED,lw:1.2,dash:[3,2]});P.text(X0+(pr?466:296),740.5,"Redundant LED data",{s:6.8,fill:MUTE})}}
 
 function shPower(P,w,k,ctx){const cs=powerPlan(k),R=S.rules,T=k.T,mx=cs.reduce((s,c)=>s+c.w,0),lim=R.amps*R.pf,worst=Math.max(0,...cs.map(c=>c.a));
   header(P,ctx,"Power Wiring",subLine(w,k),[["Circuits",String(k.circ),`${R.amps} A @ ${R.volts} V`],["Max load",(mx/1000).toFixed(1)+" kW",`~${fmt(mx/(R.volts*1.732))} A per phase`],["Worst circuit",worst.toFixed(1)+" A",`limit ${lim.toFixed(0)} A continuous`],["Socapex",String(k.brk),`${R.cpbk} circuits per breakout`]]);
@@ -1382,9 +1470,26 @@ function shCurve(P,w,k,ctx){const g=curveGeo(w);
   const rh=Math.max(7,Math.min(13,170/Math.max(1,per)));cols.forEach((rows,c)=>{if(rows.length)tbl(P,CX0+350+c*120,488,[{h:"#",w:22},{h:"Columns",w:48},{h:"Angle",w:42,a:"r",f:"m"}],rows,{rh,s:Math.min(7.2,rh*0.62)})});
   notes(P,CX1-250,470,240,"Engineering Review Required",["Concept geometry only. Cabinet depth, hardware offsets, support footprint and structural values are not included.",
     `Confirm the curve limits for ${k.T.name} with ROE and get Encore approval for the curving hardware, ballast, bracing${k.flown?", hanging bars and rigging points":""} before building.`,"Pixel canvas is the same as the flat wall. Content is made flat; the wall bends it."])}
-const WALLSHEETS=[["Overview",shOverview],["Data Wiring",shData],["Power Wiring",shPower],["Calculator Summary",shSummary],["Structure And SOP",shSOP],["Shipping And Encore Calculator",shShip]];
+function shRed(P,w,k,ctx){const V=redCheck(k),fo=foGet(),sx=Math.max(1,k.sx);
+  header(P,ctx,"Redundancy Report",subLine(w,k),[["Configuration",k.cfg.replace(" redundancy",""),"data and processor set separately"],["Status",V.st,`${V.L.filter(r=>r[1]==="FAIL").length} fail, ${V.L.filter(r=>r[1]==="WARNING").length} warning`],["Processors",`${k.sx}${k.pred?" + "+k.sxb:""}`,k.pred?"primary + backup":"primary"],["XD units",`${k.xdm}${k.red?" + "+k.xdb:""}`,k.red?"primary + redundant":"primary"]]);
+  bubble(P,CX0,112,1,"Configuration","Design validation, not physical commissioning");
+  const procs=[];for(let i=1;i<=sx;i++)procs.push(`P${p2(i)}-PRI${k.pred?`, P${p2(i)}-RED`:""}`);
+  tbl(P,CX0,134,[{h:"Item",w:120},{h:"Value",w:200}],[["Wall",w.name||"Wall"],["Redundancy",k.cfg],["Processors",procs.join("; ")],["Data / XD redundancy",k.red?"Trunk A+B, C+D; same port on mirrored XDs":"Off"],["Processor redundancy",k.pred?"Backup SX40 to XD X2":"Off"],
+    ...(k.pred?[["Automatic failover",fo.auto],["Output loss detection",fo.outLoss!==""?fo.outLoss+" s":"not set"],["Video input loss detection",fo.vidLoss!==""?fo.vidLoss+" s":"off"],["Failover delay",fo.delay!==""?fo.delay+" s":"not set"],["Manual failover",fo.manual],["Return to primary",fo.ret],["Video sources",fo.src]]:[])],{rh:13,s:7.2});
+  bubble(P,CX0+345,112,2,"Validation",`Overall: ${V.st}`);
+  tbl(P,CX0+345,134,[{h:"Check",w:170},{h:"Status",w:52,a:"c",f:"cb"},{h:"Detail",w:198}],V.L,{rh:13,s:7});
+  bubble(P,CX0+790,112,3,"Commissioning Checklist","Check off on site");
+  {let y=138;commissionList(k).forEach(([a,b])=>{P.rect(CX0+790,y-7,7,7,{stroke:INK,lw:0.6});P.text(CX0+802,y-0.5,a==="Physical"?"":"In app:",{s:6,f:"cm",fill:MUTE});y=P.para(CX0+802+(a==="Physical"?0:26),y,b,CX1-CX0-802-(a==="Physical"?0:26),{s:7,lh:9})+5})}
+  const ch=V.ch,rows=ch.slice(0,16).map(c=>[c.id,`${c.pri}  port ${c.port}`,c.red?`${c.red}  port ${c.rport}`:"-",String(c.col),String(c.tiles),fmt(c.px),isFinite(c.load)?Math.round(c.load*100)+"%":"-",c.load>1||c.tiles>50&&k.red?"FAIL":c.load>0.9?"WARNING":"PASS"]);
+  bubble(P,CX0,372,4,"Data Chains",`${ch.length} chains  |  cable IDs end -PRI (first tile) and -RED (last tile)`);
+  let y=tbl(P,CX0,394,[{h:"Chain ID",w:120},{h:"Primary XD / port",w:140},{h:"Redundant XD / port",w:140},{h:"Column",w:50,a:"r"},{h:"Tiles",w:40,a:"r"},{h:"Pixel load",w:70,a:"r"},{h:"Bandwidth",w:60,a:"r"},{h:"Status",w:55,a:"c",f:"cb"}],rows,{rh:11.5,s:6.8});
+  if(ch.length>16)P.text(CX0,y+10,`+ ${ch.length-16} more chains, same pattern (see the app's Processing step).`,{s:7,fill:MUTE});
+  bubble(P,CX0+700,372,5,"Failure Validation","What each single failure does");
+  tbl(P,CX0+700,394,[{h:"Failure",w:86},{h:"Recovery",w:58},{h:"Alternate path",w:176}],failRows(k).map(r=>[r[0],r[3],r[2]]),{rh:16.5,s:6.4});
+  P.para(CX0+700,394+16+10*16.5+12,"Processor failover is not seamless: expect a brief loss of video while the backup takes over. Only protection supported by the selected configuration is listed.",320,{s:6.8,lh:8.6,fill:MUTE})}
+const WALLSHEETS=[["Overview",shOverview],["Data Wiring",shData],["Redundancy Report",shRed],["Power Wiring",shPower],["Calculator Summary",shSummary],["Structure And SOP",shSOP],["Shipping And Encore Calculator",shShip]];
 function buildSet(walls,noLay){walls=walls.filter(w=>calc(w).px);const LAY=noLay?null:layoutData(),G=LAY?3:2;const pages=[],index=[["G-001","Cover, wall schedule and sheet index"]];if(LAY)index.push(["G-002","Screen layout"]);
-  const tt=(w,t,j)=>j===4&&w.sup==="fly"?"Rigging Plan And SOP":t,shs=w=>isCurved(w)?[...WALLSHEETS.slice(0,1),["Curve Plan And Connection Schedule",shCurve],...WALLSHEETS.slice(1)]:WALLSHEETS,tt2=(w,t,j)=>isCurved(w)&&j>1?tt(w,t,j-1):isCurved(w)&&j===1?t:tt(w,t,j);
+  const tt=(w,t,j)=>t==="Structure And SOP"&&w.sup==="fly"?"Rigging Plan And SOP":t,shs=w=>isCurved(w)?[...WALLSHEETS.slice(0,1),["Curve Plan And Connection Schedule",shCurve],...WALLSHEETS.slice(1)]:WALLSHEETS,tt2=(w,t,j)=>tt(w,t,j);
   walls.forEach((w,i)=>shs(w).forEach(([t],j)=>index.push([`L-${i+1}${String(j+1).padStart(2,"0")}`,`${w.name||"Wall"} - ${tt2(w,t,j)}`])));
   const total=index.length;
   pages.push(()=>{const P=mk();frame(P);const ctx={code:"G-001",idx:1,total,title:"Cover and Sheet Index",wallLabel:walls.length>1?`${walls.length} wall types`:wallLabel(walls[0]||{})};shCover(P,walls,ctx,index);titleBlock(P,ctx);return P.D});
@@ -1903,7 +2008,7 @@ function tdBuild(){
   if(encH)encH.remove();
   const dc=wrapCard("Wall drawing reference",dwgNote,dwg,dwgRow);if(dwg)put("walls",dc);
   // 4 processing, 5 power
-  put("processing",card($("procF")));put("power",card($("powF")));
+  put("processing",card($("procF")),$("redCard"));put("power",card($("powF")));
   // builder
   put("builder",$("bView"));
   // content guide
@@ -1958,14 +2063,14 @@ function tdAside(){const top=$("tdAsideTop"),pj=$("tdAsideProj"),chk=$("checks")
     unNaN(pj);pj.querySelectorAll("[data-wall]").forEach(a=>a.onclick=e=>{e.preventDefault();S.sel=+a.dataset.wall;all();tdSet("walls")})}}
 function tdDash(){const d=$("tdDash");if(!d)return;const{walls,bal,px,circ}=totals();let full=0,half=0,sx=0,xd=0,wt=0;const rows=[];
   S.walls.forEach((w,i)=>{const k=calc(w),W=weights(w,k),c=checks(k),f=c.some(x=>x[0]==="f"),wa=c.some(x=>x[0]==="w");full+=k.full;half+=k.half;sx+=k.sx;xd+=k.xdm+k.xdb;wt+=W.tot;
-    rows.push(`<tr class="click" data-wall="${i}"><td><i class="dot ${f?"f":wa?"w":""}"></i> ${esc(w.name||"Wall "+(i+1))}</td><td>${k.tk}</td><td>${k.c} x ${k.d}${k.e?" +"+k.e+"h":""}</td><td class="n">${ft(k.wm)} x ${ft(k.led)}</td><td class="n">${k.pxw} x ${k.pxh}</td><td>${k.flown?"Flown":"Ground"}</td><td>${(()=>{if(!isCurved(w))return"Flat";const g=curveGeo(w);return`${curveLabel(w)}<br><small>chord ${ft(g.chord)}, depth ${ft(g.depth)}</small>`})()}</td><td class="n">${fmt(k.bal)}</td><td class="n">${fmt(W.tot)}</td></tr>`)});
+    rows.push(`<tr class="click" data-wall="${i}"><td><i class="dot ${f?"f":wa?"w":""}"></i> ${esc(w.name||"Wall "+(i+1))}</td><td>${k.tk}</td><td>${k.c} x ${k.d}${k.e?" +"+k.e+"h":""}</td><td class="n">${ft(k.wm)} x ${ft(k.led)}</td><td class="n">${k.pxw} x ${k.pxh}</td><td>${k.flown?"Flown":"Ground"}</td><td>${k.red&&k.pred?"Full":k.red?"Data":k.pred?"Processor":"None"}</td><td>${(()=>{if(!isCurved(w))return"Flat";const g=curveGeo(w);return`${curveLabel(w)}<br><small>chord ${ft(g.chord)}, depth ${ft(g.depth)}</small>`})()}</td><td class="n">${fmt(k.bal)}</td><td class="n">${fmt(W.tot)}</td></tr>`)});
   let SA={lb:0,pk:0,lf:0};try{SA=shipAll()}catch(e){}const iss=tdIssues(),fc=iss.filter(x=>x.s==="f").length,wc=iss.filter(x=>x.s==="w").length;
   d.innerHTML=`<div class="card"><div class="tcards">${tcard("Walls",walls,"each wall entered on its own")}${tcard("Panels",fmt(full),`${fmt(half)} half · ${ttag("calc")}`)}
     ${tcard("Pixels",`${(px/1e6).toFixed(2)}M`,"all walls")}${tcard("Processing",`${sx} SX40`,`${xd} XD boxes`)}${tcard("Power",`${circ} circuits`,"20 A at 208 V")}
     ${tcard("Ballast",`${fmt(bal)} lb`,`${fmt(Math.ceil(bal/S.rules.plate))} x ${S.rules.plate} lb · ${ttag("sop")}`)}${tcard("Wall weight",`${fmt(wt)} lb`,`${fmt(wt*0.4536)} kg · ${ttag("mv")}`)}
     ${tcard("Shipping",`${fmt(SA.lb)} lb`,`${SA.pk} packages · ${ttag("est")}`)}${tcard("Truck space",`${SA.lf.toFixed(0)} ft`,`${(SA.lf/53).toFixed(1)} x 53' trailer`)}
     ${tcard("Validation",fc?`${fc} critical`:wc?`${wc} warnings`:"No issues",fc||wc?"see Project validation":"preliminary, confirm before load-in",fc?"crit":wc?"warn":"okc")}</div></div>
-    <div class="card"><h2>Wall schedule</h2>${S.walls.length?`<div class="scroll"><table class="stack sched"><thead><tr><th>Wall</th><th>Tile</th><th>Tiles</th><th class="n">Size</th><th class="n">Resolution</th><th>Support</th><th>Shape</th><th class="n">Ballast lb</th><th class="n">Weight lb</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">No walls yet. <button class="btn pri sm" id="tdFirst">Add first wall</button></p>`}</div>`;
+    <div class="card"><h2>Wall schedule</h2>${S.walls.length?`<div class="scroll"><table class="stack sched"><thead><tr><th>Wall</th><th>Tile</th><th>Tiles</th><th class="n">Size</th><th class="n">Resolution</th><th>Support</th><th>Redundancy</th><th>Shape</th><th class="n">Ballast lb</th><th class="n">Weight lb</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">No walls yet. <button class="btn pri sm" id="tdFirst">Add first wall</button></p>`}</div>`;
   unNaN(d);d.querySelectorAll("tr[data-wall]").forEach(r=>r.onclick=()=>{S.sel=+r.dataset.wall;all();tdSet("walls")});
   const fb=$("tdFirst");if(fb)fb.onclick=()=>{$("addFirst").click();tdSet("walls")}}
 
