@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.29** (shown in the app header).
+Current version: **2.30** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -36,6 +36,12 @@ This repository is public, so **Encore SOP values, the Encore ballast table and 
 official spec sheet are not built in**. Load your private data file in **Rules and Settings > Device data file**.
 It stays on that device and is never uploaded. Until it is loaded, ballast, most weights, rigging, shipping and the
 Encore SOP checks show as **missing** – the app never guesses a value.
+
+## Busy indicator
+
+While the app is working (Curve Import **Analyze**, the drawing set PDF, the Excel equipment list, the content
+guide PDF and the curve import PDF report) a gold spinning ball appears in the middle of the screen with a note of
+what it is doing. It disappears by itself when the work is finished.
 
 ## Data direction
 
@@ -78,7 +84,7 @@ only, or Full redundancy. The setting shows on the dashboard, the wall summary, 
 
 Open **Wall Designer > Curve Import And Geometry Analyzer** to turn a Vectorworks curve into a buildable ROE wall.
 
-1. **DXF file:** reads lines, polylines, lightweight polylines (with bulge arcs), arcs, circles and splines. Pieces
+1. **DXF file:** the file, layer and path boxes are full width so long names are readable. Reads lines, polylines, lightweight polylines (with bulge arcs), arcs, circles and splines. Pieces
    that touch are joined into one path. Pick the **CAD layer** and the **wall path**.
 2. **Units:** the file's units are detected; choose them if missing and tick **Scale confirmed**. To calibrate, type
    what the selected path really measures.

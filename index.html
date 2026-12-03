@@ -137,7 +137,8 @@ h1,h2,h3,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .csched{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.csched span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}.csched span.cc{border-color:#f0a43a}.csched span.cv{border-color:#38bdf8}.csched small{color:var(--mute)}
 .rst{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}.rst.ok{background:rgba(29,138,69,.18);color:#3fbf6f}.rst.warn{background:rgba(227,155,0,.18);color:#e3a008}.rst.bad{background:rgba(229,72,77,.2);color:#ff6b6b}
 .bmsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);max-width:460px;background:var(--panel,#1c2128);border:1px solid var(--line);border-radius:12px;padding:18px 20px;line-height:1.5;z-index:5}.bmsg .btn{margin-top:12px}#bView{position:relative}
-#impCard summary{cursor:pointer;list-style:revert}.impsvg{width:100%;background:rgba(127,127,127,.06);border-radius:8px}
+#impCard summary{cursor:pointer;list-style:revert}
+#impCard .impTop{grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr))}#impCard .impTop label{min-width:0}#impCard .impTop input[type=file]{width:100%;min-height:46px;font-size:15px}#impCard .impTop select{width:100%;font-size:15px}.impsvg{width:100%;background:rgba(127,127,127,.06);border-radius:8px}
 .cgrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.cgrow.off{opacity:.55}.cgrow .cgn{width:20px;color:var(--mute);font-size:13px;text-align:right}.cgrow .cgt{flex:1;min-width:0;display:flex;flex-direction:column}.cgrow .cgt small{color:var(--mute)}.cgrow select{width:auto;min-width:150px}#tdTop #tdSync.pri{background:var(--acc);border-color:var(--acc);color:#fff}#tdTop .tlogo{width:36px;height:36px;flex:none;display:block;border-radius:8px}#tdTop .tproj{display:flex;flex-direction:column;flex:1 1 220px}#tdTop h1{font-size:17px;font-weight:700}#tdTop small{color:var(--mute);font-size:12px}
 button.sm,.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--pan2);color:var(--ink);min-height:32px;padding:4px 10px;cursor:pointer;font:inherit}.seg button.on{background:var(--acc);color:#fff}
@@ -192,6 +193,14 @@ body.bmode main,body.bmode header.top{display:none!important}
   #tdNav{display:none;position:fixed;top:var(--toph,52px);height:calc(100dvh - var(--toph,52px));left:0;z-index:50;width:250px;box-shadow:4px 0 20px rgba(0,0,0,.4)}#shell.mopen #tdNav{display:block}#shell.nonav #tdNav a .t,#shell.nonav #tdNav a i{display:inline}
   #tdAside{grid-column:1}#tdMain{padding:12px}input,select{font-size:16px}.hero{grid-template-columns:1fr}.two{grid-template-columns:1fr}#tdTop .seg{display:none}}
 @media print{#tdTop,#tdNav,#tdAside{display:none}#shell{display:block}}
+#busy{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#busy.on{display:flex}
+#busy .bbox{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 30px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-weight:600;max-width:80vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#busy .ball{width:58px;height:58px;border-radius:50%;position:relative;overflow:hidden;box-shadow:0 5px 14px rgba(0,0,0,.45)}
+#busy .ball i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#d6a62a 0 25%,#2a2b2f 0 50%,#f2cd5c 0 75%,#2a2b2f 0);animation:bspin .9s linear infinite;will-change:transform}
+#busy .ball:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.6),rgba(255,255,255,0) 42%),radial-gradient(circle,rgba(0,0,0,0) 55%,rgba(0,0,0,.45))}
+@keyframes bspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#busy .ball i{animation-duration:3s}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -429,7 +438,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.29";
+const APP_VERSION="2.30";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -845,7 +854,7 @@ function impPlanSVG(R,c){const t=R.tgt,g=c.V,all=t.concat(g),x0=Math.min(...all.
 function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D?dxfChains(D.paths,IMP.layer):[],R=IMP.res,c=R&&R.cfgs?R.cfgs[IMP.cfgI]:null,mm=v=>(v*1000).toFixed(0)+" mm",m3=v=>v.toFixed(3)+" m";
   const st=c?impStats(c,R.tgt):null,geoOK=c&&Math.max(c.max,c.end)*1000<=IMP.tol,H=c?hwCompute(c.N,c.J,"auto",null,true):null,unitName=IMP.unit?IMPU[IMP.unit][0]:"Not set";
   el.innerHTML=`<p class="note">Import a DXF from Vectorworks, pick the wall path, and the app finds a buildable LED wall using only approved connection angles. Your drawing is never changed.</p>
-  <div class="form"><label>DXF file<input type="file" id="impFile" accept=".dxf,application/dxf,image/vnd.dxf,text/plain"></label>
+  <div class="form impTop"><label>DXF file${IMP.file?` <b style="color:var(--ink)">(loaded: ${esc(IMP.file)})</b>`:""}<input type="file" id="impFile" accept=".dxf,application/dxf,image/vnd.dxf,text/plain"></label>
     ${D?`<label>CAD layer<select id="impLayer"><option value="">All layers</option>${D.layers.map(l=>`<option${l===IMP.layer?" selected":""}>${esc(l)}</option>`).join("")}</select></label>
     <label>Wall path<select id="impPath">${chains.map((ch,i)=>`<option value="${i}"${i===IMP.path?" selected":""}>Path ${i+1}: ${ch.types.join(" + ")}, ${(ch.len).toFixed(2)} units${ch.closed?" (closed)":""}</option>`).join("")||"<option>No geometry on this layer</option>"}</select></label>`:""}</div>
   ${D?`<p class="note">${esc(IMP.file)}: ${D.paths.length} pieces, ${D.layers.length} layer${D.layers.length===1?"":"s"}. Units in the file: <b>${D.ins&&IMPU[D.ins]?IMPU[D.ins][0]:"not set"}</b>.</p>
@@ -882,7 +891,7 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
     $("impRef").value=IMP.ref;$("impAud").value=IMP.aud;$("impRev").value=IMP.rev?"1":"0";$("impMode").value=IMP.mode;
     $("impRef").onchange=e=>IMP.ref=e.target.value;$("impAud").onchange=e=>IMP.aud=e.target.value;$("impRev").onchange=e=>IMP.rev=e.target.value==="1";$("impMode").onchange=e=>IMP.mode=e.target.value;
     $("impTol").onchange=e=>{IMP.tol=Math.max(1,+e.target.value||25);renderImp()};$("impEnd").onchange=e=>IMP.lockEnd=e.target.checked;
-    $("impGo").onclick=()=>{$("impGo").textContent="Analyzing...";setTimeout(()=>{IMP.res=impAnalyse();IMP.wall=S.walls[S.sel];IMP.cfgI=0;IMP.sel=-1;IMP.view=null;renderImp()},20)};
+    $("impGo").onclick=()=>{$("impGo").textContent="Analyzing...";busyRun("Analyzing the curve...",()=>{IMP.res=impAnalyse();IMP.wall=S.walls[S.sel];IMP.cfgI=0;IMP.sel=-1;IMP.view=null;renderImp()})};
     if($("impUnlock"))$("impUnlock").onclick=()=>{IMP.locks={};renderImp()}}
   if(c){el.querySelectorAll("[name=impC]").forEach(r=>r.onchange=()=>{IMP.cfgI=+r.value;IMP.sel=-1;renderImp()});
     el.querySelectorAll("[data-ij]").forEach(p=>p.onclick=ev=>{ev.stopPropagation();IMP.sel=+p.dataset.ij;renderImp()});
@@ -904,8 +913,8 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
      if(IMP.auto&&!st.bad.length&&(!IMP.wall||IMP.wall===w)&&!same)setTimeout(()=>push(true),0)}
     $("impCSV").onclick=()=>DL.save({filename:nm()+" - Connections.csv",data:new Blob([impCSV(c)],{type:"text/csv"})});
     $("impDXF").onclick=()=>DL.save({filename:nm()+" - LED Wall.dxf",data:new Blob([impDXF(c,R.P.f)],{type:"application/dxf"})});
-    $("impPDF").onclick=async()=>{const m=$("impMsg");try{if(!window.PDFLib){m.textContent="PDF library did not load.";return}m.textContent="Building PDF...";const w=S.walls[S.sel],k=calc(w),P=mk();frame(P);const ctx={code:"L-IMP",idx:1,total:1,title:"Curve Import Comparison",wallLabel:wallLabel(w)};
-      shImport(P,w,{...k,hw:hwCompute(c.N,c.J,w.hwPref||"auto",w.hwJoin,true)},ctx,A());titleBlock(P,ctx);const bytes=await toPDF(null,[P.D],null,nm());await DL.save({filename:nm()+".pdf",data:new Blob([bytes],{type:"application/pdf"})});m.textContent="Saved the PDF report."}catch(e){m.textContent="The PDF was not saved: "+(e.message||e)}}}
+    $("impPDF").onclick=async()=>busyRun("Building the PDF report...",async()=>{const m=$("impMsg");try{if(!window.PDFLib){m.textContent="PDF library did not load.";return}m.textContent="Building PDF...";const w=S.walls[S.sel],k=calc(w),P=mk();frame(P);const ctx={code:"L-IMP",idx:1,total:1,title:"Curve Import Comparison",wallLabel:wallLabel(w)};
+      shImport(P,w,{...k,hw:hwCompute(c.N,c.J,w.hwPref||"auto",w.hwJoin,true)},ctx,A());titleBlock(P,ctx);const bytes=await toPDF(null,[P.D],null,nm());await DL.save({filename:nm()+".pdf",data:new Blob([bytes],{type:"application/pdf"})});m.textContent="Saved the PDF report."}catch(e){m.textContent="The PDF was not saved: "+(e.message||e)}})}
   el.querySelector("#impTest").closest("details").addEventListener("toggle",e=>{if(e.target.open)$("impTest").innerHTML=impTestHTML()},{once:true})}
 /* ---- built-in tests ---- */
 function impTests(){const T=[],save_=JSON.stringify({...IMP,dxf:null,res:null}),keep=IMP.dxf,r2=x=>Math.round(x*1000);
@@ -1867,11 +1876,17 @@ function renderSheets(){const w=S.walls[S.sel],I=info();if(!w)return;
   const set=calc(w).px?buildSet([w]):[];$("sheetT").textContent=`Drawing Set: ${w.name||"wall"} (${set.length} sheets)`;
   $("sheets").innerHTML=set.length?set.map(b=>`<div class="sheet">${toSVG(b())}</div>`).join(""):`<p class="note">Enter columns and rows to build the sheets.</p>`;$("sheetN").textContent=set.length?`Sheet 1 of ${set.length}`:"";$("sheets").scrollLeft=0}
 let DL=null;(async()=>{try{DL=await window.claude?.use?.("downloads")}catch(e){DL=null}if(!DL)DL={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};$("dlNote").textContent=""})();
+/* Spinning ball shown while the app is busy (analysis, PDF and Excel builds). */
+let BUSY=0;
+function busyShow(msg){let o=document.getElementById("busy");if(!o){o=document.createElement("div");o.id="busy";o.setAttribute("role","status");o.setAttribute("aria-live","polite");o.innerHTML='<div class="bbox"><div class="ball" aria-hidden="true"><i></i></div><span></span></div>';document.body.appendChild(o)}o.querySelector("span").textContent=msg||"Working...";BUSY++;o.classList.add("on")}
+function busyHide(){BUSY=Math.max(0,BUSY-1);const o=document.getElementById("busy");if(o&&!BUSY)o.classList.remove("on")}
+async function busyRun(msg,fn){busyShow(msg);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0))));try{return await fn()}finally{busyHide()}}
+function busyWrap(msg,fn){return function(...a){return busyRun(msg,()=>fn.apply(this,a))}}
 async function savePDF(all){const st=$("dlNote");try{if(!window.PDFLib){st.textContent="PDF library did not load.";return}st.textContent="Building PDF...";const walls=all?S.walls.filter(w=>calc(w).px):[S.walls[S.sel]];
   const bytes=await toPDF(walls),name=`${(S.proj||"LED Walls").replace(/[^\w\- ]+/g,"").trim()} - ${all?"All Walls":(S.walls[S.sel].name||"Wall").replace(/[^\w\- ]+/g,"")} - LED Drawing Set.pdf`;
   if(!DL){st.textContent="Downloads are not available in this view.";return}
   await DL.save({filename:name,data:new Blob([bytes],{type:"application/pdf"})});st.textContent=`Saved ${name}`}catch(e){st.textContent="The PDF was not saved"+(e&&e.message?": "+e.message:".")}}
-$("dl1").onclick=()=>savePDF(false);$("dlAll").onclick=()=>savePDF(true);
+$("dl1").onclick=()=>busyRun("Building the drawing set...",()=>savePDF(false));$("dlAll").onclick=()=>busyRun("Building the drawing set for all walls...",()=>savePDF(true));
 $("sheets").addEventListener("scroll",()=>{const c=$("sheets"),i=Math.round(c.scrollLeft/Math.max(1,c.clientWidth)),t=c.children.length;$("sheetN").textContent=t?`Sheet ${i+1} of ${t}`:""},{passive:true});
 $("prevS").onclick=()=>{const c=$("sheets");c.scrollBy({left:-c.clientWidth,behavior:"smooth"})};$("nextS").onclick=()=>{const c=$("sheets");c.scrollBy({left:c.clientWidth,behavior:"smooth"})};
 for(const k of["venue","show","pm","designer","date"])$("i_"+k).addEventListener("input",e=>{info()[k]=e.target.value;save();clearTimeout(window.__st);window.__st=setTimeout(renderSheets,300)});
@@ -2001,6 +2016,7 @@ $("cgPrev").onclick=()=>{const c=$("cgPages");c.scrollBy({left:-c.clientWidth,be
 $("cgDl").onclick=async()=>{const st=$("cgNote");try{if(!window.PDFLib){st.textContent="PDF library did not load.";return}if(!DL){st.textContent="Downloads are not available in this view. Open the app on its own page to save the PDF.";return}st.textContent="Building PDF...";
   const bytes=await toPDF(null,cgPages(),[GW,GH],`${S.proj||"LED walls"} - LED Media Content Creation Guide`),name=`${(S.proj||"LED Walls").replace(/[^\w\- ]+/g,"").trim()} - LED Media Content Creation Guide.pdf`;
   await DL.save({filename:name,data:new Blob([bytes],{type:"application/pdf"})});st.textContent=`Saved ${name}`}catch(e){st.textContent="The PDF was not saved"+(e&&e.message?": "+e.message:".")}};
+$("cgDl").onclick=busyWrap("Building the content guide...",$("cgDl").onclick);
 window.__cgPages=cgPages;
 
 window.BH=null;
@@ -2197,7 +2213,7 @@ $("pConfYes").onclick=()=>{$("pConfirm").hidden=true;const nm=S.proj;PRJ.remove(
 $("pSave").onclick=saveProjFile;$("pOpen").onclick=()=>$("pFile").click();
 $("addFirst").onclick=()=>{S.walls.push({...blankWall(),name:"Wall 1"});S.sel=0;all();$("f_name").focus();$("f_name").select()};
 document.querySelectorAll("[data-proxy]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.proxy).click()));
-$("xlsEquip").onclick=saveEquipXlsx;
+$("xlsEquip").onclick=busyWrap("Building the Excel equipment list...",saveEquipXlsx);
 $("pdfSpec").onclick=()=>BH.run("btnPDF",{sel:"pdfSize",val:$("o_pdfSize2").value});
 $("pdfPg").onclick=()=>BH.run("btnExport",{pg:1,fmt:"pdf"});
 document.querySelectorAll("[data-out]").forEach(b=>b.addEventListener("click",()=>{const o={};if(b.dataset.pg)o.pg=1;if(b.dataset.sel){o.sel=b.dataset.sel;o.val=$("o_"+b.dataset.sel).value}BH.run(b.dataset.out,o)}));
