@@ -136,6 +136,7 @@ h1,h2,h3,.big{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .cjgrid label.cc{border-color:#f0a43a}.cjgrid label.cv{border-color:#38bdf8}.cjgrid label.csel{outline:2px solid var(--acc)}.cjgrid small{color:var(--mute)}.cjgrid select{width:auto;min-width:72px;min-height:34px;padding:4px 6px}
 .csched{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.csched span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}.csched span.cc{border-color:#f0a43a}.csched span.cv{border-color:#38bdf8}.csched small{color:var(--mute)}
 .rst{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}.rst.ok{background:rgba(29,138,69,.18);color:#3fbf6f}.rst.warn{background:rgba(227,155,0,.18);color:#e3a008}.rst.bad{background:rgba(229,72,77,.2);color:#ff6b6b}
+.bmsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);max-width:460px;background:var(--panel,#1c2128);border:1px solid var(--line);border-radius:12px;padding:18px 20px;line-height:1.5;z-index:5}.bmsg .btn{margin-top:12px}#bView{position:relative}
 .cgrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.cgrow.off{opacity:.55}.cgrow .cgn{width:20px;color:var(--mute);font-size:13px;text-align:right}.cgrow .cgt{flex:1;min-width:0;display:flex;flex-direction:column}.cgrow .cgt small{color:var(--mute)}.cgrow select{width:auto;min-width:150px}#tdTop #tdSync.pri{background:var(--acc);border-color:var(--acc);color:#fff}#tdTop .tlogo{width:36px;height:36px;flex:none;display:block;border-radius:8px}#tdTop .tproj{display:flex;flex-direction:column;flex:1 1 220px}#tdTop h1{font-size:17px;font-weight:700}#tdTop small{color:var(--mute);font-size:12px}
 button.sm,.btn.sm{min-height:34px;padding:5px 11px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--pan2);color:var(--ink);cursor:pointer;font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;background:var(--pan2);color:var(--ink);min-height:32px;padding:4px 10px;cursor:pointer;font:inherit}.seg button.on{background:var(--acc);color:#fff}
@@ -426,7 +427,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.25";
+const APP_VERSION="2.26";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1768,7 +1769,13 @@ const BH={frame:null,ready:false,proj:null,t:null,
   load(){const B=S.builder||{};try{if(B.state)localStorage.setItem("mcg-state-v2",JSON.stringify(B.state));else localStorage.removeItem("mcg-state-v2");
       if(B.pg)localStorage.setItem("pp-presetguide-v3",JSON.stringify(B.pg));else localStorage.removeItem("pp-presetguide-v3");localStorage.removeItem("pp-tab")}catch(e){}
     this.ready=false;this.proj=PRJ.idx?PRJ.idx.cur:"x";if(!this.frame){this.frame=document.createElement("iframe");this.frame.title="Screen Builder";this.frame.id="bFrame";$("bView").appendChild(this.frame)}
-    this.frame.src="builder.html?host=1&r="+Date.now()},
+    /* builder.html sits next to index.html. When the app runs as a single downloaded file or inside a preview (file:, about:srcdoc),
+       there is no builder.html next to it, so load the live copy instead. If it still hasn't answered after 12 s, say so. */
+    const local=/^https?:$/.test(location.protocol),LIVE="https://jcmld.github.io/tdledwalldesigner/builder.html";this.remote=!local;
+    const msg=$("bMsg");if(msg)msg.remove();this.frame.src=(local?"builder.html":LIVE)+"?host=1&r="+Date.now();
+    clearTimeout(this.wd);this.wd=setTimeout(()=>{if(this.ready)return;const d=document.createElement("div");d.id="bMsg";d.className="bmsg";
+      d.innerHTML=`<b>The Screen Builder didn't load.</b><br>${local?"Check your connection, then try again. If you're offline, open the app once online so it can save the Screen Builder for offline use.":"This copy of the app is a single file, so the Screen Builder is loaded from the website and needs internet. For offline use, open the app from jcmld.github.io/tdledwalldesigner and install it."}<br><button class="btn" id="bRetry">Try again</button>`;
+      $("bView").appendChild(d);$("bRetry").onclick=()=>{d.remove();this.load()}},12000)},
   push(fit){if(!this.ready||!this.frame)return;try{this.frame.contentWindow.postMessage({type:"pp-host-walls",walls:this.walls(),name:S.proj||"",fit:!!fit},"*")}catch(e){}},
   changed(){if(!this.frame)return;if(this.proj!==(PRJ.idx?PRJ.idx.cur:"x")){this.stale=true;if(this.shown())this.load();return}clearTimeout(this.t);this.t=setTimeout(()=>this.push(false),300)},
   shown(){return document.body.classList.contains("bmode")},
@@ -1778,7 +1785,7 @@ const BH={frame:null,ready:false,proj:null,t:null,
     if(on){if(!this.frame||this.stale||this.proj!==(PRJ.idx?PRJ.idx.cur:"x")){this.stale=false;this.load()}else this.push(false);window.scrollTo(0,0)}
     try{localStorage.setItem("led-calc-view",on?"b":"c")}catch(e){}}};
 window.addEventListener("message",e=>{if(!BH.frame||e.source!==BH.frame.contentWindow)return;const m=e.data;if(!m||typeof m!=="object")return;
-  if(m.type==="pp-host-ready"){BH.ready=true;BH.push(true)}
+  if(m.type==="pp-host-ready"){BH.ready=true;clearTimeout(BH.wd);const d=$("bMsg");if(d)d.remove();BH.push(true)}
   else if(m.type==="pp-host-state"){S.builder=S.builder||{};S.builder.state=m.state;save()}
   else if(m.type==="pp-host-pg"){S.builder=S.builder||{};S.builder.pg=m.state;save()}
   else if(m.type==="pp-host-save"&&typeof m.filename==="string"){if(!DL){alert("Downloads are not available in this view.");return}
