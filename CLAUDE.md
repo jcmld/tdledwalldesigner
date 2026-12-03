@@ -87,7 +87,9 @@ The owner is **not a programmer**. For every change:
 4. Commit with the message `vX.YY: Short plain description` – one version per commit.
 5. Push to the working branch.
 6. Copy `index.html` to the scratchpad as `tdledwalldesigner-vX.YY.html` and send it to the owner so they can
-   download and try it. Tell them what only works on the live site (installing, offline use).
+   download and try it. Put `builder.html` inside that copy as `<script>window.__BUILDER_SRC=...</script>` (JSON string,
+   `</` escaped, and its `window.__HOSTED=...` line changed to `window.__HOSTED=window.parent!==window;`) so the Screen
+   Builder works in a single file or a preview. Do not commit that copy. Tell them what only works on the live site (installing, offline use).
 
 ## After every push to main
 

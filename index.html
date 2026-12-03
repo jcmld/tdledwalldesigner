@@ -427,7 +427,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.26";
+const APP_VERSION="2.27";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1771,11 +1771,14 @@ const BH={frame:null,ready:false,proj:null,t:null,
     this.ready=false;this.proj=PRJ.idx?PRJ.idx.cur:"x";if(!this.frame){this.frame=document.createElement("iframe");this.frame.title="Screen Builder";this.frame.id="bFrame";$("bView").appendChild(this.frame)}
     /* builder.html sits next to index.html. When the app runs as a single downloaded file or inside a preview (file:, about:srcdoc),
        there is no builder.html next to it, so load the live copy instead. If it still hasn't answered after 12 s, say so. */
-    const local=/^https?:$/.test(location.protocol),LIVE="https://jcmld.github.io/tdledwalldesigner/builder.html";this.remote=!local;
-    const msg=$("bMsg");if(msg)msg.remove();this.frame.src=(local?"builder.html":LIVE)+"?host=1&r="+Date.now();
+    const local=/^https?:$/.test(location.protocol),LIVE="https://jcmld.github.io/tdledwalldesigner/";this.remote=!local;
+    const msg=$("bMsg");if(msg)msg.remove();
+    if(local)this.frame.src="builder.html?host=1&r="+Date.now();
+    else if(window.__BUILDER_SRC){this.frame.removeAttribute("src");this.frame.srcdoc=window.__BUILDER_SRC}/* single-file copy: the builder is carried inside this file */
+    else{this.frame.removeAttribute("src");this.frame.srcdoc="";}
     clearTimeout(this.wd);this.wd=setTimeout(()=>{if(this.ready)return;const d=document.createElement("div");d.id="bMsg";d.className="bmsg";
-      d.innerHTML=`<b>The Screen Builder didn't load.</b><br>${local?"Check your connection, then try again. If you're offline, open the app once online so it can save the Screen Builder for offline use.":"This copy of the app is a single file, so the Screen Builder is loaded from the website and needs internet. For offline use, open the app from jcmld.github.io/tdledwalldesigner and install it."}<br><button class="btn" id="bRetry">Try again</button>`;
-      $("bView").appendChild(d);$("bRetry").onclick=()=>{d.remove();this.load()}},12000)},
+      d.innerHTML=`<b>The Screen Builder didn't load.</b><br>${local?"Check your connection, then try again. If you're offline, open the app once online so it can save the Screen Builder for offline use.":"This copy of the app can't open the Screen Builder here. Use the app on the website (or the installed app), where it works online and offline."}<br><button class="btn" id="bRetry">Try again</button>${local?"":` <a class="btn" href="${LIVE}" target="_blank" rel="noopener">Open the website</a>`}`;
+      $("bView").appendChild(d);$("bRetry").onclick=()=>{d.remove();this.load()}},local||window.__BUILDER_SRC?12000:300)},
   push(fit){if(!this.ready||!this.frame)return;try{this.frame.contentWindow.postMessage({type:"pp-host-walls",walls:this.walls(),name:S.proj||"",fit:!!fit},"*")}catch(e){}},
   changed(){if(!this.frame)return;if(this.proj!==(PRJ.idx?PRJ.idx.cur:"x")){this.stale=true;if(this.shown())this.load();return}clearTimeout(this.t);this.t=setTimeout(()=>this.push(false),300)},
   shown(){return document.body.classList.contains("bmode")},
