@@ -438,7 +438,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.31";
+const APP_VERSION="2.32";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -719,7 +719,7 @@ function dxfParse(txt){if(/^AutoCAD Binary DXF/.test(txt.slice(0,22)))throw new 
   const P=dxfPairs(txt);if(!P.length||!P.some(p=>p[0]===0&&p[1]==="SECTION"))throw new Error("This doesn't look like a DXF file. DWG and PDF files can't be read: export a DXF from Vectorworks.");
   let ins=0;for(let i=0;i<P.length-1;i++)if(P[i][0]===9&&P[i][1]==="$INSUNITS"){const n_=P.find((p,j)=>j>i&&p[0]===70);ins=n_?+n_[1]:0;break}
   /* one pass over the file: BLOCKS (groups / symbols) and ENTITIES */
-  const B={},ents=[],found={};let sec="",blk=null,cur=null,poly=null,nextSec=false;
+  const B={},ents=[],found={},IC={};let sec="",blk=null,cur=null,poly=null,nextSec=false;
   const close=()=>{if(cur&&cur.t!=="VERTEX"&&cur.t!=="SEQEND"&&cur.t!=="BLOCK")(blk?blk.ents:ents).push(cur);cur=null};
   for(let i=0;i<P.length;i++){const [c,v]=P[i];
     if(c===0){close();
@@ -735,7 +735,7 @@ function dxfParse(txt){if(/^AutoCAD Binary DXF/.test(txt.slice(0,22)))throw new 
     if(cur&&cur.t==="BLOCK"){if(c===2)blk.name=v;else if(c===10)blk.bx=+v;else if(c===20)blk.by=+v;continue}
     const o=cur||(poly&&!cur?poly:null);if(!o)continue;
     if(c===230){o.ez=+v;continue}
-    if(o.t==="INSERT"){if(c===2)o.name=v;else if(c===8)o.layer=v;else if(c===10)o.x=+v;else if(c===20)o.y=+v;else if(c===41)o.sx=+v;else if(c===42)o.sy=+v;else if(c===50)o.rot=+v;continue}
+    if(o.t==="INSERT"){if(c===2){o.name=v;IC[v]=(IC[v]||0)+1}else if(c===8)o.layer=v;else if(c===10)o.x=+v;else if(c===20)o.y=+v;else if(c===41)o.sx=+v;else if(c===42)o.sy=+v;else if(c===50)o.rot=+v;continue}
     if(o.t==="ELLIPSE"){if(c===8)o.layer=v;else if(c===10)o.x=+v;else if(c===20)o.y=+v;else if(c===11)o.mx=+v;else if(c===21)o.my=+v;else if(c===40)o.ra=+v;else if(c===41)o.p0=+v;else if(c===42)o.p1=+v;continue}
     if(c===8)o.layer=v;else if(c===10){if(o.t==="LWPOLYLINE"||o.t==="SPLINE")(o.t==="SPLINE"?o.cp:o.v).push({x:+v});else o.x=+v}
     else if(c===20){const a=o.t==="LWPOLYLINE"?o.v:o.t==="SPLINE"?o.cp:null;if(a&&a.length)a[a.length-1].y=+v;else o.y=+v}
@@ -747,12 +747,16 @@ function dxfParse(txt){if(/^AutoCAD Binary DXF/.test(txt.slice(0,22)))throw new 
   /* flatten: block inserts (with position, scale and rotation) and mirrored arcs/polylines (extrusion 0,0,-1) */
   const paths=[],mul=(A,C)=>[A[0]*C[0]+A[2]*C[1],A[1]*C[0]+A[3]*C[1],A[0]*C[2]+A[2]*C[3],A[1]*C[2]+A[3]*C[3],A[0]*C[4]+A[2]*C[5]+A[4],A[1]*C[4]+A[3]*C[5]+A[5]],
     app=(M,q)=>({x:M[0]*q.x+M[2]*q.y+M[4],y:M[1]*q.x+M[3]*q.y+M[5]}),ocs=e=>e.ez<0&&e.t!=="LINE"&&e.t!=="SPLINE"&&e.t!=="ELLIPSE"?[-1,0,0,1,0,0]:[1,0,0,1,0,0];
-  const walk=(list,M,lay,depth)=>list.forEach(e=>{const L=e.layer==="0"&&lay?lay:e.layer;
-    if(e.t==="INSERT"){const b=B[e.name];if(!b||depth>8)return;const r=(e.rot||0)*Math.PI/180,sx=e.sx||1,sy=e.sy||1,co=Math.cos(r),si=Math.sin(r);
+  /* heavy symbols placed many times (e.g. a panel symbol with thousands of pieces) are skipped: they are never the wall path */
+  const Y={},yld=(n,d)=>{if(Y[n]!=null)return Y[n];const b=B[n];if(!b||d>8)return 0;Y[n]=0;let t=0;for(const e of b.ents)t+=e.t==="INSERT"?yld(e.name,d+1):1;return Y[n]=Math.min(t,1e9)};
+  const skipped={},MAXP=60000;let over=false;
+  const walk=(list,M,lay,depth)=>list.forEach(e=>{if(paths.length>=MAXP){over=true;return}const L=e.layer==="0"&&lay?lay:e.layer;
+    if(e.t==="INSERT"){const b=B[e.name];if(!b||depth>8)return;if(yld(e.name,0)>3000&&(IC[e.name]||0)>1){skipped[e.name]=(skipped[e.name]||0)+1;return}const r=(e.rot||0)*Math.PI/180,sx=e.sx||1,sy=e.sy||1,co=Math.cos(r),si=Math.sin(r);
       const T=mul(ocs(e),[co*sx,si*sx,-si*sy,co*sy,e.x||0,e.y||0]);walk(b.ents,mul(M,mul(T,[1,0,0,1,-b.bx,-b.by])),L,depth+1);return}
     const p=dxfEnt(e);if(!p||p.pts.length<2)return;const N=mul(M,ocs(e));paths.push({layer:L,type:e.t,...p,pts:p.pts.map(q=>app(N,q))})});
   walk(ents,[1,0,0,1,0,0],"",0);
-  return{ins,paths,found,layers:[...new Set(paths.map(p=>p.layer))]}}
+  const layers=[...new Set(paths.map(p=>p.layer))];
+  return{ins,paths,found,skipped,over,layers,pick:layers.find(l=>/path/i.test(l))||layers.find(l=>/wall/i.test(l)&&!/panel|image|power|signal/i.test(l))||""}}
 function bulgeArc(a,b,bu,out){const th=4*Math.atan(bu),d=Math.hypot(b.x-a.x,b.y-a.y);if(!d||!th){out.push({x:b.x,y:b.y});return}
   /* bulge = tan(angle/4); positive = counterclockwise. Centre sits on the left of a->b for a counterclockwise arc. */
   const h=d/(2*Math.tan(th/2)),R=Math.abs(d/(2*Math.sin(th/2))),ux=(b.x-a.x)/d,uy=(b.y-a.y)/d,cx=(a.x+b.x)/2-uy*h,cy=(a.y+b.y)/2+ux*h,s0=Math.atan2(a.y-cy,a.x-cx),n_=Math.max(4,Math.ceil(Math.abs(th)/(Math.PI/90)));
@@ -774,14 +778,20 @@ function deBoor(p,U,C,W){const out=[],a=U[p],b=U[U.length-p-1],n_=Math.max(50,C.
     for(let r=1;r<=p;r++)for(let j=p;j>=r;j--){const al=(t-U[j+k-p])/((U[j+1+k-r]-U[j+k-p])||1);for(let m=0;m<3;m++)d[j][m]=(1-al)*d[j-1][m]+al*d[j][m]}
     out.push({x:d[p][0]/d[p][2],y:d[p][1]/d[p][2]})}return out}
 /* join pieces on one layer whose ends touch into continuous wall paths */
-function dxfChains(paths,layer){const P=paths.filter(p=>!layer||p.layer===layer).map(p=>({...p,pts:p.pts.slice()}));if(!P.length)return[];
+const CHC=new WeakMap();
+function dxfChains(paths,layer){let C=CHC.get(paths);if(!C){C={};CHC.set(paths,C)}const ck="L:"+layer;if(C[ck])return C[ck];
+  const P=paths.filter(p=>!layer||p.layer===layer);if(!P.length)return C[ck]=[];
   let ext=0;P.forEach(p=>p.pts.forEach(q=>ext=Math.max(ext,Math.abs(q.x),Math.abs(q.y))));const tol=Math.max(1e-6,ext*1e-5),eq=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<=tol;
-  const out=[],used=new Set();P.forEach((p,i)=>{if(used.has(i))return;used.add(i);let ch=p.pts.slice(),types=[p.type],grew=true;
-    while(grew){grew=false;for(let j=0;j<P.length;j++){if(used.has(j)||P[j].closed)continue;const q=P[j].pts;
-      if(eq(ch[ch.length-1],q[0])){ch=ch.concat(q.slice(1))}else if(eq(ch[ch.length-1],q[q.length-1])){ch=ch.concat(q.slice(0,-1).reverse())}
-      else if(eq(ch[0],q[q.length-1])){ch=q.slice(0,-1).concat(ch)}else if(eq(ch[0],q[0])){ch=q.slice(1).reverse().concat(ch)}else continue;used.add(j);types.push(P[j].type);grew=true}}
-    out.push({pts:ch,types:[...new Set(types)],closed:p.closed,len:plen(ch),layer:p.layer,seg:!types.some(t=>t==="ARC"||t==="CIRCLE"||t==="SPLINE")&&!p.bulge})});
-  return out.sort((a,b)=>b.len-a.len)}
+  /* endpoint grid so joining stays fast with tens of thousands of pieces */
+  const G=new Map(),cell=q=>[Math.floor(q.x/tol),Math.floor(q.y/tol)];
+  P.forEach((p,i)=>{if(p.closed)return;[p.pts[0],p.pts[p.pts.length-1]].forEach(q=>{const [gx,gy]=cell(q),k=gx+","+gy;if(!G.has(k))G.set(k,[]);G.get(k).push(i)})});
+  const near=q=>{const [gx,gy]=cell(q),r=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const a=G.get((gx+dx)+","+(gy+dy));if(a)r.push(...a)}return r};
+  const out=[],used=new Uint8Array(P.length);P.forEach((p,i)=>{if(used[i])return;used[i]=1;let ch=p.pts.slice(),types=[p.type],grew=!p.closed,bul=!!p.bulge;
+    while(grew){grew=false;const t=ch[ch.length-1],h=ch[0];for(const j of near(t).concat(near(h))){if(used[j])continue;const q=P[j].pts;
+      if(eq(t,q[0]))ch=ch.concat(q.slice(1));else if(eq(t,q[q.length-1]))ch=ch.concat(q.slice(0,-1).reverse());
+      else if(eq(h,q[q.length-1]))ch=q.slice(0,-1).concat(ch);else if(eq(h,q[0]))ch=q.slice(1).reverse().concat(ch);else continue;used[j]=1;types.push(P[j].type);bul=bul||!!P[j].bulge;grew=true;break}}
+    out.push({pts:ch,types:[...new Set(types)],closed:p.closed,len:plen(ch),layer:p.layer,seg:!types.some(t=>t==="ARC"||t==="CIRCLE"||t==="SPLINE"||t==="ELLIPSE")&&!bul})});
+  return C[ck]=out.sort((a,b)=>b.len-a.len).slice(0,200)}
 const plen=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);return s};
 /* ---- geometry helpers (metres) ---- */
 function impPath(){const D=IMP.dxf;if(!D)return null;const ch=dxfChains(D.paths,IMP.layer)[IMP.path];if(!ch)return null;const f=(IMP.unit?IMPU[IMP.unit][1]:NaN)*IMP.cal;
@@ -808,7 +818,8 @@ function fitWall(tgt,o){const cw=o.cw,ANG=o.angles,sgn=o.sgn,R=resample(tgt,0.01
       {const q=nearest(beam[0],beam[0].g);beam[0].c=q.d*q.d;beam[0].m=q.d;beam[0].g=q.i}
       for(let j=0;j<N-1;j++){const nx=[],opts=o.locks&&o.locks[j]!=null?[o.locks[j]]:ANG;
         for(const s of beam)for(const a of opts){const h=s.h+sgn*a*Math.PI/180,x=s.x+cw*Math.cos(h),y=s.y+cw*Math.sin(h),q=nearest({x,y},Math.min(D.length-1,s.g+Math.round(cw*100)));
-          nx.push({J:s.J.concat(a),x,y,h,c:s.c+q.d*q.d+(a?1e-10:0),m:Math.max(s.m,q.d),g:q.i})}
+          /* small cost for flipping between concave and convex, so the fit avoids zig-zags it doesn't need */
+          const fl=a&&s.ls&&Math.sign(a)!==s.ls;nx.push({J:s.J.concat(a),x,y,h,c:s.c+q.d*q.d+(a?1e-10:0)+(fl?(o.flip==null?5e-5:o.flip):0),m:Math.max(s.m,q.d),g:q.i,ls:a?Math.sign(a):s.ls})}
         nx.sort((p,q)=>p.c-q.c);beam=nx.slice(0,o.B||70)}
       return beam.map(s=>({...s,end:Math.hypot(s.x-D[D.length-1].x,s.y-D[D.length-1].y)}))};
     let best=null,bh=t0;const score=s=>s.c/N+(o.lockEnd?s.end*s.end*4:s.end*s.end*0.25);
@@ -830,7 +841,10 @@ function impAnalyse(){const P=impPath();if(!P)return null;const w=S.walls[S.sel]
   if((IMP.ref!=="face")&&!pr.depth)W.push(`Cabinet depth for ${k.T.name} is not verified, so the ${IMP.ref==="center"?"centerline":"connection axis"} was treated as the LED face.`);
   if(E.length)return{E,W,P};
   const tgt=toFace(P.pts,IMP.ref,IMP.aud,pr.depth);let cfgs;
-  if(IMP.mode==="measure"){const m=measureWall(tgt,pr.w,sgn);cfgs=[m];W.push(...m.warn)}else cfgs=fitWall(tgt,{cw:pr.w,angles:pr.angles,sgn,locks:IMP.locks,lockEnd:IMP.lockEnd});
+  if(IMP.mode==="measure"){const m=measureWall(tgt,pr.w,sgn);cfgs=[m];W.push(...m.warn)}else{const o={cw:pr.w,angles:pr.angles,sgn,locks:IMP.locks,lockEnd:IMP.lockEnd};cfgs=fitWall(tgt,o);
+    /* also offer the best fit that never flips between concave and convex, if the most accurate one does */
+    const flips=J=>{let n_=0,l=0;J.forEach(a=>{if(a){if(l&&Math.sign(a)!==l)n_++;l=Math.sign(a)}});return n_},b0=cfgs[0];
+    if(b0&&flips(b0.J)>0){const sm=fitWall(tgt,{...o,N:b0.N,flip:1})[0];if(sm&&flips(sm.J)<flips(b0.J)){sm.smooth=true;cfgs.splice(1,0,sm)}}}
   return{E,W,P,tgt,cfgs,pr,sgn}}
 function impStats(c,tgt){const J=c.J,signed=J.reduce((a,b)=>a+b,0),cc=J.filter(a=>a>0).length,cv=J.filter(a=>a<0).length,bad=J.map((a,i)=>[a,i]).filter(([a])=>!CANG.includes(+a)).map(([a,i])=>i);
   const xs=c.V.map(v=>v.x),ys=c.V.map(v=>v.y),uni=J.length&&J.every(a=>a===J[0]&&a)?J[0]:0;
@@ -878,7 +892,7 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
   <div class="form impTop"><label>DXF file${IMP.file?` <b style="color:var(--ink)">(loaded: ${esc(IMP.file)})</b>`:""}<input type="file" id="impFile" accept=".dxf,application/dxf,image/vnd.dxf,text/plain"></label>
     ${D?`<label>CAD layer<select id="impLayer"><option value="">All layers</option>${D.layers.map(l=>`<option${l===IMP.layer?" selected":""}>${esc(l)}</option>`).join("")}</select></label>
     <label>Wall path<select id="impPath">${chains.map((ch,i)=>`<option value="${i}"${i===IMP.path?" selected":""}>Path ${i+1}: ${ch.types.join(" + ")}, ${(ch.len).toFixed(2)} units${ch.closed?" (closed)":""}</option>`).join("")||"<option>No geometry on this layer</option>"}</select></label>`:""}</div>
-  ${D?`<p class="note">${esc(IMP.file)}: ${D.paths.length} pieces, ${D.layers.length} layer${D.layers.length===1?"":"s"}${D.found?` (found: ${Object.entries(D.found).map(([t,n_])=>n_+" "+t).join(", ")})`:""}${!D.paths.length?`. <b style="color:var(--warn)">No lines, polylines, arcs, circles or splines could be read.</b> In Vectorworks, ungroup or convert the wall line to a polyline, keep it on a design layer (not a sheet layer or viewport), and export it as an ASCII DXF`:""}. Units in the file: <b>${D.ins&&IMPU[D.ins]?IMPU[D.ins][0]:"not set"}</b>.</p>
+  ${D?`<p class="note">${esc(IMP.file)}: ${D.paths.length} pieces, ${D.layers.length} layer${D.layers.length===1?"":"s"}${D.found?` (found: ${Object.entries(D.found).map(([t,n_])=>n_+" "+t).join(", ")})`:""}${D.skipped&&Object.keys(D.skipped).length?`. Skipped detailed symbols placed many times: ${Object.entries(D.skipped).map(([n_,c_])=>esc(n_)+" x"+c_).join(", ")}`:""}${D.over?". Very large file: only the first 60,000 pieces were read":""}${!D.paths.length?`. <b style="color:var(--warn)">No lines, polylines, arcs, circles or splines could be read.</b> In Vectorworks, ungroup or convert the wall line to a polyline, keep it on a design layer (not a sheet layer or viewport), and export it as an ASCII DXF`:""}. Units in the file: <b>${D.ins&&IMPU[D.ins]?IMPU[D.ins][0]:"not set"}</b>.</p>
   <div class="form"><label>Drawing units<select id="impUnit"><option value="">Choose...</option>${[1,2,4,5,6].map(u=>`<option value="${u}"${u===IMP.unit?" selected":""}>${IMPU[u][0]}</option>`).join("")}</select></label>
     <label>Calibrate: this path measures<input id="impCal" type="number" min="0" step="any" inputmode="decimal" placeholder="optional"></label><label>in<select id="impCalU">${[2,1,6,4].map(u=>`<option value="${u}">${IMPU[u][0]}</option>`).join("")}</select></label>
     <label class="cklbl" style="align-self:end"><input type="checkbox" id="impOK"${IMP.unitOK?" checked":""}> Scale confirmed${IMP.cal!==1?` (x${IMP.cal.toFixed(4)})`:""}</label></div>
@@ -889,7 +903,7 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
     <label>Tolerance (mm)<input id="impTol" type="number" min="1" step="1" value="${IMP.tol}"></label><label class="cklbl" style="align-self:end"><input type="checkbox" id="impEnd"${IMP.lockEnd?" checked":""}> Lock the endpoint</label></div>
   <div class="row"><button class="btn pri" id="impGo">Analyze</button>${Object.keys(IMP.locks).length?`<button class="btn" id="impUnlock">Clear ${Object.keys(IMP.locks).length} locked angle${Object.keys(IMP.locks).length>1?"s":""}</button>`:""}</div>`:""}
   ${R&&R.E.length?`<p class="cwarn">${R.E.map(esc).join("<br>")}</p>`:""}${R&&R.W&&R.W.length?`<p class="note">${R.W.map(esc).join("<br>")}</p>`:""}
-  ${c?`<h3 class="sh">Configurations</h3><div class="scroll"><table class="stack"><thead><tr><th></th><th class="n">Columns</th><th class="n">Max dev</th><th class="n">Avg dev</th><th class="n">Endpoint</th><th class="n">Concave / convex</th><th>Geometry</th></tr></thead><tbody>${R.cfgs.map((x,i)=>{const s2=impStats(x,R.tgt);return`<tr><td><input type="radio" name="impC" value="${i}"${i===IMP.cfgI?" checked":""} aria-label="Use configuration ${i+1}"></td><td class="n">${x.N}</td><td class="n">${mm(x.max)}</td><td class="n">${mm(x.avg)}</td><td class="n">${mm(x.end)}</td><td class="n">${s2.cc} / ${s2.cv}</td><td><span class="rst ${s2.bad.length?"bad":Math.max(x.max,x.end)*1000<=IMP.tol?"ok":"warn"}">${s2.bad.length?"Unsupported":Math.max(x.max,x.end)*1000<=IMP.tol?"Within tolerance":x.max*1000<=IMP.tol?"Endpoint off":"Over tolerance"}</span></td></tr>`}).join("")}</tbody></table></div>
+  ${c?`<h3 class="sh">Configurations</h3><div class="scroll"><table class="stack"><thead><tr><th></th><th class="n">Columns</th><th class="n">Max dev</th><th class="n">Avg dev</th><th class="n">Endpoint</th><th class="n">Concave / convex</th><th>Geometry</th></tr></thead><tbody>${R.cfgs.map((x,i)=>{const s2=impStats(x,R.tgt);return`<tr><td><input type="radio" name="impC" value="${i}"${i===IMP.cfgI?" checked":""} aria-label="Use configuration ${i+1}"></td><td class="n">${x.N}${x.smooth?' <small class="note" style="margin:0">no zig-zag</small>':""}</td><td class="n">${mm(x.max)}</td><td class="n">${mm(x.avg)}</td><td class="n">${mm(x.end)}</td><td class="n">${s2.cc} / ${s2.cv}</td><td><span class="rst ${s2.bad.length?"bad":Math.max(x.max,x.end)*1000<=IMP.tol?"ok":"warn"}">${s2.bad.length?"Unsupported":Math.max(x.max,x.end)*1000<=IMP.tol?"Within tolerance":x.max*1000<=IMP.tol?"Endpoint off":"Over tolerance"}</span></td></tr>`}).join("")}</tbody></table></div>
   <div class="row" style="justify-content:space-between;margin-top:10px"><span class="note">Drag to pan, scroll or pinch to zoom. Tap a teal point to change that connection.</span><span><button class="btn sm" id="impZin">+</button> <button class="btn sm" id="impZout">−</button> <button class="btn sm" id="impFit">Fit</button></span></div>
   <div class="fig cfig">${impPlanSVG(R,c)}</div>
   <p class="note"><span style="color:#9aa0a6">- - -</span> imported design &nbsp; <span style="color:${HWC.w2}">━</span> LED wall &nbsp; <span style="color:${HWC.w1}">●</span> connection &nbsp; <span style="color:${HWC.j}">●</span> over ${IMP.tol} mm &nbsp; <span style="color:${HWC.bad}">●</span> unsupported angle</p>
@@ -902,10 +916,10 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
     <tr><td>Geometric accuracy</td><td><span class="rst ${st.bad.length?"bad":geoOK?"ok":"warn"}">${st.bad.length?"FAIL":geoOK?"PASS":"WARNING"}</span></td><td class="note">${st.bad.length?`Unsupported angles at connection ${st.bad.map(i=>i+1).join(", ")}. Pick an approved angle; nothing is substituted automatically.`:geoOK?`Within ${IMP.tol} mm everywhere, including the endpoint`:`Max ${mm(c.max)}, endpoint ${mm(c.end)}: over ${IMP.tol} mm`}</td></tr>
     <tr><td>Hardware compatibility</td><td><span class="rst ${H.ok&&!st.bad.length?"warn":"bad"}">${H.ok&&!st.bad.length?"WARNING":"FAIL"}</span></td><td class="note">${H.ok&&!st.bad.length?`${H.n2} x 2W + ${H.n1} x 1W; angle-specific locking hardware and accessories not verified for ${esc(R.pr===IMPPROF.GP?"Graphite":"this panel")}`:esc((H.E[0]||"Unsupported angles"))}</td></tr>
     <tr><td>Structural engineering</td><td><span class="rst bad">REVIEW</span></td><td class="note">Engineering Review Required. A buildable shape is not structural approval.</td></tr></tbody></table></div>
-  <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><label class="cklbl" style="width:100%"><input type="checkbox" id="impAuto"${IMP.auto?" checked":""}> Send results to Curve Designer &gt; Custom automatically</label><button class="btn${IMP.auto?"":" pri"}" id="impAccept"${st.bad.length?" disabled":""}>Use this in Wall Designer</button><button class="btn" id="impCSV">Download CSV</button><button class="btn" id="impDXF">Download DXF</button><button class="btn" id="impPDF">Download PDF report</button></div>
+  <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><label style="width:100%;display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="impAuto"${IMP.auto?" checked":""}> Send results to Curve Designer &gt; Custom automatically</label><button class="btn${IMP.auto?"":" pri"}" id="impAccept"${st.bad.length?" disabled":""}>Use this in Wall Designer</button><button class="btn" id="impCSV">Download CSV</button><button class="btn" id="impDXF">Download DXF</button><button class="btn" id="impPDF">Download PDF report</button></div>
   <p class="note" id="impMsg">${IMP.wall&&IMP.wall!==S.walls[S.sel]?`These results were analyzed for ${esc(IMP.wall.name||"another wall")}, so they are not sent to this wall. Tap Analyze to fit this wall.`:st.bad.length?"Not sent to Curve Designer: the drawing has angles the hardware does not support (red). Change those connections first.":""}</p>`:""}
   <details class="cfind"><summary>Run the import tests</summary><div id="impTest"></div></details>`;
-  $("impFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{IMP.dxf=dxfParse(rd.result);IMP.file=f.name;IMP.layer="";IMP.path=0;IMP.unit=IMPU[IMP.dxf.ins]&&isFinite(IMPU[IMP.dxf.ins][1])?IMP.dxf.ins:null;IMP.unitOK=false;IMP.cal=1;IMP.res=null;IMP.view=null;IMP.locks={};IMP.sel=-1}catch(x){IMP.dxf=null;IMP.res={E:[x.message||"Could not read that file."]}}renderImp()};rd.readAsText(f)};
+  $("impFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{IMP.dxf=dxfParse(rd.result);IMP.file=f.name;IMP.layer=IMP.dxf.pick||"";IMP.path=0;IMP.unit=IMPU[IMP.dxf.ins]&&isFinite(IMPU[IMP.dxf.ins][1])?IMP.dxf.ins:null;IMP.unitOK=false;IMP.cal=1;IMP.res=null;IMP.view=null;IMP.locks={};IMP.sel=-1}catch(x){IMP.dxf=null;IMP.res={E:[x.message||"Could not read that file."]}}renderImp()};rd.readAsText(f)};
   if(D){$("impLayer").onchange=e=>{IMP.layer=e.target.value;IMP.path=0;IMP.res=null;renderImp()};$("impPath").onchange=e=>{IMP.path=+e.target.value;IMP.res=null;IMP.view=null;renderImp()};
     $("impUnit").onchange=e=>{IMP.unit=+e.target.value||null;IMP.unitOK=false;IMP.cal=1;renderImp()};$("impOK").onchange=e=>{IMP.unitOK=e.target.checked};
     $("impCal").onchange=e=>{const v=+e.target.value,P=impPath();if(!(v>0)||!P||!isFinite(P.f))return;const want=v*IMPU[+$("impCalU").value][1];IMP.cal*=want/P.len;IMP.unitOK=true;renderImp()};

@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.31** (shown in the app header).
+Current version: **2.32** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -84,7 +84,9 @@ only, or Full redundancy. The setting shows on the dashboard, the wall summary, 
 
 Open **Wall Designer > Curve Import And Geometry Analyzer** to turn a Vectorworks curve into a buildable ROE wall.
 
-1. **DXF file:** use an ASCII DXF exported from Vectorworks (not DWG or PDF). Lines inside groups and symbols,
+1. **DXF file:** large Vectorworks files load in about a second: detailed symbols placed many times (such as the
+   ROE panel symbol) are skipped, and a layer with "path" in its name (e.g. *Video-LED-LED wall path*) is picked
+   automatically. Use an ASCII DXF exported from Vectorworks (not DWG or PDF). Lines inside groups and symbols,
    mirrored arcs and ellipses are read too. If nothing can be read, the app lists what it found in the file. The file,
    layer and path boxes are full width so long names are readable. Reads lines, polylines, lightweight polylines (with bulge arcs), arcs, circles and splines. Pieces
    that touch are joined into one path. Pick the **CAD layer** and the **wall path**.
@@ -95,7 +97,8 @@ Open **Wall Designer > Curve Import And Geometry Analyzer** to turn a Vectorwork
    **column 1** is at the path start or end.
 4. **Analysis:** *Fit LED columns to a design curve* searches the whole wall at once using only 0°, ±3° and ±5°
    (no joint-by-joint rounding), tries the nearest column counts and start angles, and lists the best configurations
-   with max, average and endpoint deviation. *Measure an existing segmented wall* reads the angle at every corner;
+   with max, average and endpoint deviation. If the most accurate fit flips between concave and convex, a
+   **no zig-zag** option (same column count, no flips) is listed next to it. *Measure an existing segmented wall* reads the angle at every corner;
    unsupported angles are shown in red and never replaced automatically.
 5. **Plan view:** gray dashed = imported design, gold = LED wall, teal = connections, orange = over tolerance,
    red = unsupported. Drag to pan, scroll/pinch to zoom. Tap a connection to change its angle (the rest of the wall
