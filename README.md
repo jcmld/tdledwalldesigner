@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.24** (shown in the app header).
+Current version: **2.25** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -73,6 +73,28 @@ only, or Full redundancy. The setting shows on the dashboard, the wall summary, 
   backup processor trunk purple (dashed).
 - **Equipment list:** primary and redundancy hardware are separate rows (primary SX40 / backup SX40, primary XD /
   redundant XD, primary / backup processor trunks, primary / redundant home runs, video input cables, video DA).
+
+## Header And Ground Hardware (1W / 2W)
+
+The **Header And Ground Hardware** box in Wall Designer works out 1W and 2W bars from each wall's geometry:
+header (hanging) bars for flown walls, ground plates / base bars for ground-stacked walls (never both).
+
+- A **2W** assembly spans two neighbouring columns only when their joint is exactly **0°** and a 2W part exists for
+  that panel family. A nonzero joint (±3°, ±5°, concave or convex) splits the wall into straight sections.
+- Calculated **left to right**: the most 2W assemblies in each straight section, 1W for what's left.
+  Check shown: 1W + 2 × 2W = columns. Example: sections of 3, 1, 4 and 2 columns = 4 × 2W + 2 × 1W.
+- **Hardware selection:** Automatic optimization (default), 1W hardware only, or Manual assignment (tap a joint to
+  pair or split two columns; a 2W can never bridge a nonzero joint, and no column can be in two assemblies).
+- **Placement schedule:** ID (H01, H02...), columns, 1W/2W, part name. Counts feed the equipment list, Excel,
+  weights, rigging, the dashboard and the drawings.
+- **Overlay** (tick *Show hardware on drawings*): 1W teal, 2W gold, nonzero joints orange with the angle,
+  unsupported in red. Shown above the LED on flown walls and below on ground walls, on the Overview sheet,
+  the in-app strip and the curve plan views.
+- **Profiles** are kept separate for Graphite, Diamond and Black Pearl. Part names come from the Encore calculator;
+  manufacturer part numbers, approved angles and structural limits are marked **not verified** until ROE documents
+  are loaded. Coverage is geometry only, never structural approval.
+- **Built-in tests:** *Run the hardware calculation tests* runs the 8 required cases for flown and ground plus
+  error cases (missing angles, unsupported angle, no 2W part, manual errors).
 
 ## Curve Designer (curved walls)
 

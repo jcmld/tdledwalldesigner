@@ -275,6 +275,7 @@ body.bmode main,body.bmode header.top{display:none!important}
       <div class="row"><button class="btn" id="dup">Duplicate wall</button><button class="btn" id="del">Delete wall</button></div>
     </div>
     <div class="card" id="curveCard"><h2>Curve Designer</h2><div id="curve"></div></div>
+    <div class="card" id="hwCard"><h2>Header And Ground Hardware</h2><div id="hwBox"></div></div>
     <div class="card">
       <h2>SOP checks</h2>
       <ul class="checks" id="checks"></ul>
@@ -425,7 +426,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.24";
+const APP_VERSION="2.25";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -456,6 +457,40 @@ const fmt=v=>Number.isFinite(v)?Math.round(v).toLocaleString():"missing";
 const mm=m=>`${m.toFixed(2)} m`,both=m=>`${ft(m)} / ${m.toFixed(2)} m`;
 const ft=m=>{const t=m*3.28084,f=Math.floor(t),i=Math.round((t-f)*12);return i===12?`${f+1}'0"`:`${f}'${i}"`};
 
+/* ===== Header and ground hardware (v2.25): 1W / 2W bars from the wall geometry.
+   A 2W assembly may span two neighbouring columns only when their joint is exactly 0 degrees and a 2W part exists for
+   that panel family and installation. Calculated left to right; leftover columns get 1W. Geometry only: this is not
+   structural approval. Names come from the Encore LED calculator; part numbers, approved angles and limits are not yet
+   verified from ROE documents, so they show as "not verified" rather than being made up. ===== */
+const HWDB={
+  GP:{fly:{w2:"ROE Graphite GP Hanging Bar 2W with Shackle Clamp",w1:"ROE Graphite GP Hanging Bar 1W with Shackle Clamp",kg2:"h2",kg1:"h1"},
+      gs:{w2:"ROE Graphite GP Base Bar 2W V1.4",w1:"ROE Graphite GP Base Bar 1W V2.5",kg2:"b2",kg1:"b1"},family:"ROE Graphite GP2.6 (4 in 1)"},
+  DM:{fly:{w2:"ROE Diamond Double Hanging Bar",w1:"ROE Diamond Single Hanging Bar",kg2:"h2",kg1:"h1"},
+      gs:{w2:"ROE Diamond Double Ground Base",w1:"ROE Diamond Single Ground Base",kg2:"b2",kg1:"b1"},family:"ROE Diamond DM2.6"},
+  BP:{fly:{w2:"ROE Black Pearl BP2V2 Hanging Bar 2W",w1:"ROE Black Pearl BP2V2 Hanging Bar 1W",kg2:null,kg1:null},
+      gs:{w2:"ROE Black Pearl BP2V2 Base Bar 2W",w1:"ROE Black Pearl BP2V2 Base Bar 1W",kg2:null,kg1:null},family:"ROE Black Pearl BP2V2"}};
+const HWV={sku:null,angles:"not verified",limits:"not verified",doc:"Encore LED calculator item names; ROE hardware documents not yet loaded",status:"Not verified"};
+/* cols = column count, J = joint angles (cols-1), pref = auto | 1w | manual, join = manual 2W flags per joint, has2 = 2W part available */
+function hwCompute(cols,J,pref,join,has2=true){const A=[],E=[],W=[];cols=Math.max(0,Math.round(cols||0));const jj=(J||[]).slice(0,Math.max(0,cols-1));
+  if(jj.length<cols-1){E.push(`Missing joint angles: ${cols-1-jj.length} of ${cols-1} not set (treated as 0 deg)`);while(jj.length<cols-1)jj.push(0)}
+  jj.forEach((a,i)=>{if(!CANG.includes(+a)){E.push(`Joint ${i+1}: ${a} deg is not a supported angle (0, +/-3, +/-5)`)}});
+  const bad=i=>!CANG.includes(+jj[i]),flat=i=>+jj[i]===0;let used=new Array(cols).fill(0);
+  const add=(a,b)=>{A.push({id:`H${p2(A.length+1)}`,a,b,type:b>a?"2W":"1W"});for(let c=a;c<=b;c++)used[c-1]++};
+  if(pref==="manual"){const jn=(join||[]).slice(0,cols-1);for(let i=0;i<cols;){if(i+1<cols&&jn[i]){if(!flat(i)||bad(i))E.push(`H${p2(A.length+1)}: a 2W assembly cannot bridge joint ${i+1} (${jj[i]} deg)`);if(!has2)E.push(`H${p2(A.length+1)}: no 2W part for this panel and installation`);
+        if(jn[i+1])E.push(`Column ${i+2} is in two assemblies (joints ${i+1} and ${i+2} both paired)`);add(i+1,i+2);i+=2}else{add(i+1,i+1);i++}}}
+  else for(let i=0;i<cols;){if(pref!=="1w"&&has2&&i+1<cols&&flat(i)&&!bad(i)){add(i+1,i+2);i+=2}else{add(i+1,i+1);i++}}
+  const n1=A.filter(x=>x.type==="1W").length,n2=A.filter(x=>x.type==="2W").length;
+  if(used.some(u=>u!==1))E.push("Every column must be in exactly one assembly");
+  if(n1+2*n2!==cols)E.push(`Check failed: 1W (${n1}) + 2 x 2W (${n2}) does not equal ${cols} columns`);
+  return{A,n1,n2,tot:A.length,J:jj,E,W,ok:!E.length}}
+function hwPlan(w,k){const fly=w.sup==="fly",prof=(HWDB[k.tk]||HWDB.GP),P=fly?prof.fly:prof.gs,J=curveJ(w),pref=w.hwPref||"auto";
+  const r=hwCompute(k.c,Array.isArray(w.jang)?w.jang.slice(0,Math.max(0,k.c-1)).map(a=>+a||0):J,pref,w.hwJoin,!!P.w2);
+  r.A.forEach(x=>{x.part=x.type==="2W"?P.w2:P.w1;x.sku=HWV.sku;x.family=prof.family;x.status=r.ok?"Geometry OK":"Invalid"});
+  r.fly=fly;r.prof=P;r.family=prof.family;r.pref=pref;r.kind=fly?"header bar":"ground plate / base bar";
+  const kg=x=>x?EKG[x]:NaN;r.wt2=fly?R_hb("hb2wt",P.kg2):kg(P.kg2)*2.20462;r.wt1=fly?R_hb("hb1wt",P.kg1):kg(P.kg1)*2.20462;
+  r.flags=["Manufacturer-approved hardware for each joint angle","Hanging bar / base bar load capacity",fly?"Rigging attachment locations":"Ground stacking limit","Wall height limit",...(fly?[]:["Rear bracing and support legs","Ballast"])].map(t=>t+" (verify)");
+  if(isCurved(w))r.flags.unshift("Curved wall: Engineering Review Required");return r}
+function R_hb(key,kgk){const v=S.rules&&S.rules[key];return isFinite(v)?v:kgk?EKG[kgk]*2.20462:NaN}
 function calc(w){
   const fly=w.sup==="fly",R=S.rules,T=TT(w),tk=w.t in TYPES?w.t:"GP",c=n(w.c),d=n(w.d),e=T.half?Math.max(0,Math.round(n(w.e))):0,f=fly?0:n(w.f),cpb=Math.max(1,n(w.cpb)||1),balT=fly?null:eBal(tk,n(w.c),(tk==="GP"?n(w.d)*2+(TT(w).half?Math.max(0,Math.round(n(w.e))):0):n(w.d))+n(w.f)),bal=fly?0:(n(w.bal)||(balT?balT.lb:0)),trim=fly?n(w.trim)*0.3048:0;
   const wm=c*R.pw,led=d*T.h+e*R.hh,oh=fly?trim+led:led+f*R.hh,pxw=c*T.pxw,pxh=d*T.pxh+e*R.phh,px=pxw*pxh;
@@ -472,7 +507,8 @@ function calc(w){
     pxc,portc,runs,bruns:red?runs:0,xdm,xdb,sx:px?Math.max(1,Math.ceil(px/R.sxmax),Math.ceil(pxw/R.sxw),Math.ceil(pxh/R.sxh)):0,
     trunk:xdm+xdb,ej:c*Math.max(d+e-1,0),feq,circ,brk:Math.ceil(circ/R.cpbk),tj:Math.max(full+half-circ,0),dist:circ?Math.ceil(circ/R.distro):0,
     wt:full*T.wt+half*R.wh};
-  if(fly){K.bb2=K.bb1=0;K.hb2=Math.floor(c/2);K.hb1=c%2;K.rigApplied=K.wt+K.hb2*R.hb2wt+K.hb1*R.hb1wt+(K.tj*EKG.tj+K.circ*EKG.t10+(K.runs+K.bruns)*EKG.e30+K.ej*EKG.ej)*2.20462;
+  {const H=hwPlan(w,K);K.hw=H;if(fly){K.hb2=H.n2;K.hb1=H.n1;K.bb2=K.bb1=0}else{K.bb2=H.n2;K.bb1=H.n1;K.hb2=K.hb1=0}}
+  if(fly){K.bb2=K.bb1=0;K.rigApplied=K.wt+K.hb2*R.hb2wt+K.hb1*R.hb1wt+(K.tj*EKG.tj+K.circ*EKG.t10+(K.runs+K.bruns)*EKG.e30+K.ej*EKG.ej)*2.20462;
     if(c&&led){const r=rigCalc(w,K);K.rig=r;const m=r.nm;K.mot_h=r.mk==="h"?m:0;K.mot_o=r.mk==="o"?m:0;K.mot_t=r.mk==="t"?m:0;K.lc=m;K.mctl=Math.ceil(m/8);K.mcab=m;K.gac6=m;K.shk58=2*m;
       K.gacP=r.att==="gac"?K.hb2*2+K.hb1:0;K.shkP=K.gacP;for(const t of TORDER){K["t10_"+t]=r.tk===t?r.sec.a:0;K["t8_"+t]=r.tk===t?r.sec.b:0;K["t5_"+t]=r.tk===t?r.sec.c:0}}}
   else{K.hb2=K.hb1=0}
@@ -558,6 +594,8 @@ function curveSVG(w,sel){const g=curveGeo(w);if(!g.c)return"";const W=760,pad=36
   o+=`<text x="${W/2}" y="16" text-anchor="middle" class="cpl">UPSTAGE</text><text x="${W/2}" y="${H-8}" text-anchor="middle" class="cpl">AUDIENCE</text>`;
   if(g.chord>0&&isCurved(w))o+=`<line x1="${X(g.v[0])}" y1="${Y(g.v[0])}" x2="${X(g.v[g.v.length-1])}" y2="${Y(g.v[g.v.length-1])}" class="cchord"/>`;
   const tk=Math.max(3,Math.min(10,0.09*u));
+  {const H=S.hwOv===false?null:calc(w).hw;if(H)H.A.forEach(x=>{const ca=g.cab[x.a-1],cb2=g.cab[x.b-1];if(!ca||!cb2)return;const dx=cb2.b[0]-ca.a[0],dy=cb2.b[1]-ca.a[1],L=Math.hypot(dx,dy)||1,off=(tk/2+5)/u,nx=dy/L*off,ny=-dx/L*off;
+    o+=`<line x1="${X([ca.a[0]+nx,ca.a[1]+ny])+1}" y1="${Y([ca.a[0]+nx,ca.a[1]+ny])}" x2="${X([cb2.b[0]+nx,cb2.b[1]+ny])-1}" y2="${Y([cb2.b[0]+nx,cb2.b[1]+ny])}" stroke="${x.type==="2W"?HWC.w2:HWC.w1}" stroke-width="${Math.max(2.5,tk*0.6)}" stroke-linecap="butt"><title>${x.id} ${x.type}, columns ${x.a}${x.b>x.a?"-"+x.b:""}</title></line>`})}
   g.cab.forEach(cb=>{o+=`<line x1="${X(cb.a)}" y1="${Y(cb.a)}" x2="${X(cb.b)}" y2="${Y(cb.b)}" class="ccab" stroke-width="${tk}"/>`});
   const show=g.c<=80;g.J.forEach((a,i)=>{const p=g.v[i+1],cls=a>0?"cj cc":a<0?"cj cv":"cj";const r=Math.max(4,Math.min(9,0.16*u));
     o+=`<circle cx="${X(p)}" cy="${Y(p)}" r="${r}" class="${cls}${sel&&sel.has(i)?" csel":""}" data-j="${i}"><title>Connection ${i+1} (columns ${i+1}-${i+2}): ${a>0?"+":""}${a}°</title></circle>`;
@@ -611,6 +649,48 @@ function renderCurve(){const el=$("curve");if(!el)return;const w=S.walls[S.sel];
     if(!L.length){out.innerHTML=`<p class="note">Nothing fits with the 0°, 3° and 5° settings${lock?` at ${g.c} columns. Try unticking Lock panel count`:""}.</p>`;return}
     out.innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Columns</th><th>Angle</th><th class="n">Overall width</th><th class="n">Depth</th><th class="n">Radius</th><th class="n">Pixels wide</th><th></th></tr></thead><tbody>${L.map((o,i)=>`<tr><td>${o.c}</td><td>${o.a>0?"+":""}${o.a}° ${o.a>0?"concave":o.a<0?"convex":"flat"}</td><td class="n">${ftS(o.gg.over)}</td><td class="n">${ftS(o.gg.depth)}</td><td class="n">${o.gg.R?ftS(o.gg.R):"N/A"}</td><td class="n">${fmt(o.c*k.T.pxw)}</td><td><button class="btn sm" data-use="${i}">Use</button></td></tr>`).join("")}</tbody></table></div>`;
     out.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const o=L[+b.dataset.use];w.c=o.c;w.cang=Math.abs(o.a)||w.cang||3;w.geo=o.a>0?"concave":o.a<0?"convex":"flat";w.jang=Array(Math.max(0,o.c-1)).fill(o.a);save();all()})}}
+const HWC={w1:"#0d9488",w2:"#d4a017",j:"#f97316",bad:"#e5484d"};
+/* front strip: columns, joints and hardware (above for flown, below for ground) */
+function hwSVG(w,k,H){const c=k.c;if(!c)return"";const W=760,cw=Math.min(56,(W-40)/c),x0=(W-c*cw)/2,fly=H.fly,ledY=fly?62:22,ledH=46,hy=fly?ledY-16:ledY+ledH+4,hh=12;let o=`<svg viewBox="0 0 ${W} 124" class="cplan" role="img" aria-label="Hardware layout">`;
+  for(let i=0;i<c;i++){o+=`<rect x="${x0+i*cw+1}" y="${ledY}" width="${cw-2}" height="${ledH}" rx="2" fill="var(--led)" opacity=".75"/>`;if(cw>=14)o+=`<text x="${x0+(i+0.5)*cw}" y="${ledY+ledH/2+4}" text-anchor="middle" font-size="${Math.min(11,cw*0.45)}" fill="#fff">${i+1}</text>`}
+  H.J.forEach((a,i)=>{if(!a)return;const x=x0+(i+1)*cw;o+=`<line x1="${x}" x2="${x}" y1="${ledY-3}" y2="${ledY+ledH+3}" stroke="${CANG.includes(a)?HWC.j:HWC.bad}" stroke-width="3"/>`;if(cw>=16)o+=`<text x="${x}" y="${fly?ledY+ledH+16:ledY-6}" text-anchor="middle" font-size="10" fill="${HWC.j}">${a>0?"+":""}${a}°</text>`});
+  H.A.forEach(x=>{const xa=x0+(x.a-1)*cw+2,xb=x0+x.b*cw-2,col=!H.ok&&x.type==="2W"&&H.E.some(e=>e.startsWith(x.id))?HWC.bad:x.type==="2W"?HWC.w2:HWC.w1;
+    o+=`<rect x="${xa}" y="${hy}" width="${xb-xa}" height="${hh}" rx="3" fill="${col}"/>`;if(xb-xa>=22)o+=`<text x="${(xa+xb)/2}" y="${hy+9}" text-anchor="middle" font-size="${Math.min(9,(xb-xa)/3.2)}" fill="#111">${x.id}</text>`});
+  if(H.pref==="manual")H.J.forEach((a,i)=>{const x=x0+(i+1)*cw;o+=`<circle cx="${x}" cy="${hy+hh/2}" r="6" class="cj${(w.hwJoin||[])[i]?" csel":""}" data-hj="${i}"><title>Joint ${i+1}: tap to pair or split columns ${i+1} and ${i+2}</title></circle>`});
+  return o+`<text x="${x0}" y="${fly?118:118}" font-size="10" fill="currentColor" opacity=".6">${fly?"Header bars above the LED (flown)":"Ground plates / base bars below the LED (ground stacked)"}  ·  front view</text></svg>`}
+function renderHW(){const el=$("hwBox");if(!el)return;const w=S.walls[S.sel];if(!w){el.innerHTML="";return}const k=calc(w),H=k.hw;if(!H||!k.c){el.innerHTML=`<p class="note">Enter panel columns.</p>`;return}
+  const kind=H.fly?"Header bar":"Ground plate / base bar",lb=v=>isFinite(v)?`${fmt(v)} lb`:"missing";
+  el.innerHTML=`<div class="form"><label>Hardware selection<select id="hwPref"><option value="auto">Automatic optimization</option><option value="1w">1W hardware only</option><option value="manual">Manual assignment</option></select></label>
+    <label class="cklbl" style="align-self:end"><input type="checkbox" id="hwOv"${S.hwOv===false?"":" checked"}> Show hardware on drawings</label></div>
+  <div class="cdims"><div><small>1W ${kind.toLowerCase()}s</small><b>${H.n1}</b><span>${esc(H.prof.w1||"no 1W part")}</span></div><div><small>2W ${kind.toLowerCase()}s</small><b>${H.n2}</b><span>${esc(H.prof.w2||"no 2W part")}</span></div>
+    <div><small>Total assemblies</small><b>${H.tot}</b><span>1W + 2 x 2W = ${H.n1+2*H.n2} of ${k.c} columns ${H.n1+2*H.n2===k.c?"✓":"✗"}</span></div><div><small>Status</small><b><span class="rst ${H.ok?"ok":"bad"}">${H.ok?"PASS":"FAIL"}</span></b><span>${H.ok?"geometry only, not structural approval":"fix the items below"}</span></div></div>
+  ${H.E.length?`<p class="cwarn">${H.E.map(esc).join("<br>")}</p>`:""}
+  <div class="fig cfig">${hwSVG(w,k,H)}</div>
+  <p class="note"><span style="color:${HWC.w1}">■</span> 1W &nbsp; <span style="color:${HWC.w2}">■</span> 2W &nbsp; <span style="color:${HWC.j}">▮</span> nonzero joint (a 2W can't bridge it) &nbsp; <span style="color:${HWC.bad}">■</span> unsupported${H.pref==="manual"?" &nbsp; Tap a joint circle to pair or split its two columns.":""}</p>
+  <details class="cfind"><summary>Hardware placement schedule (${H.tot})</summary><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Columns</th><th>Type</th><th>Hardware</th><th>SKU</th><th>Status</th></tr></thead><tbody>${H.A.map(x=>`<tr><td><b>${x.id}</b></td><td>${x.a}${x.b>x.a?"-"+x.b:""}</td><td>${x.type}</td><td>${esc(x.part||"missing")}</td><td class="note">not verified</td><td>${x.status}</td></tr>`).join("")}</tbody></table></div></details>
+  <details class="cfind"><summary>Hardware profile: ${esc(H.family)}, ${H.fly?"flown":"ground stacked"}</summary><div class="scroll"><table class="stack"><tbody>
+    <tr><td>2W part</td><td>${esc(H.prof.w2||"none")}</td></tr><tr><td>1W part</td><td>${esc(H.prof.w1||"none")}</td></tr><tr><td>Columns covered</td><td>2W = 2 columns (1 m), 1W = 1 column (0.5 m)</td></tr>
+    <tr><td>Weight</td><td>2W ${lb(H.wt2)}, 1W ${lb(H.wt1)} (from your data file)</td></tr><tr><td>Manufacturer part number</td><td>not verified</td></tr><tr><td>Approved joint angles</td><td>not verified for hardware (ROE lists Graphite curving 0, 3 and 5 deg)</td></tr>
+    <tr><td>Structural limits</td><td>not verified</td></tr><tr><td>Documentation</td><td>${HWV.doc}</td></tr><tr><td>Verification</td><td><b>${HWV.status}</b>. Hardware is never assumed to work across panel families.</td></tr></tbody></table></div></details>
+  <details class="cfind"><summary>Structural items to verify (${H.flags.length})</summary><ul>${H.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul><p class="note">These counts cover each column geometrically. They are not structural approval.</p></details>
+  <details class="cfind"><summary>Run the hardware calculation tests</summary><div id="hwTest"></div></details>`;
+  $("hwPref").value=H.pref;$("hwPref").onchange=e=>{w.hwPref=e.target.value;if(w.hwPref==="manual"&&!Array.isArray(w.hwJoin)){w.hwJoin=[];H.A.forEach(x=>{if(x.type==="2W")w.hwJoin[x.a-1]=true})}save();all()};
+  $("hwOv").onchange=e=>{S.hwOv=e.target.checked;save();all()};
+  el.querySelectorAll("[data-hj]").forEach(c=>c.onclick=()=>{const i=+c.dataset.hj;w.hwJoin=Array.isArray(w.hwJoin)?w.hwJoin:[];w.hwJoin[i]=!w.hwJoin[i];save();all()});
+  el.querySelector("#hwTest").closest("details").addEventListener("toggle",e=>{if(e.target.open)$("hwTest").innerHTML=hwTestHTML()},{once:true})}
+/* built-in calculation tests (section 9 of the hardware spec), for flown and ground */
+function hwTests(){const T=[],z=n_=>Array(Math.max(0,n_-1)).fill(0),secs=lens=>{const J=[];lens.forEach((l,i)=>{for(let j=1;j<l;j++)J.push(0);if(i<lens.length-1)J.push(3)});return J};
+  const cases=[["01",8,z(8),"auto",0,4,"All flat"],["02",9,z(9),"auto",1,4,"All flat"],["03",8,Array(7).fill(3),"auto",8,0,"All +3 deg joints"],["04",8,Array(7).fill(-5),"auto",8,0,"All -5 deg joints"],
+    ["05",10,secs([3,1,4,2]),"auto",2,4,"Straight sections of 3, 1, 4, 2"],["06",2,[3],"auto",2,0,"Single nonzero joint"],["07",1,[],"auto",1,0,"Single column"],["08",8,z(8),"1w",8,0,"Flat, 1W-only preference"]];
+  for(const inst of ["Flown","Ground"])for(const [id,c,J,pref,e1,e2,d] of cases){const r=hwCompute(c,J,pref);T.push([`${id} ${inst}`,d,`${r.n1} / ${r.n2}`,`${e1} / ${e2}`,r.ok&&r.n1===e1&&r.n2===e2?"PASS":"FAIL"])}
+  const exp=(id,d,r,wantErr)=>T.push([id,d,r.E[0]||"no error",wantErr?"error reported":"no error",(r.E.length>0)===wantErr?"PASS":"FAIL"]);
+  exp("E1","Missing angles (8 columns, 3 angles)",hwCompute(8,[0,0,0],"auto"),true);exp("E2","Unsupported angle 4 deg",hwCompute(4,[0,4,0],"auto"),true);
+  exp("E3","2W not available for the hardware",(()=>{const r=hwCompute(4,z(4),"manual",[true,false,true],false);return r})(),true);
+  {const r=hwCompute(4,z(4),"auto",null,false);T.push(["E4","No 2W part: automatic uses 1W only",`${r.n1} / ${r.n2}`,"4 / 0",r.n1===4&&r.n2===0?"PASS":"FAIL"])}
+  exp("E5","Manual 2W across a +3 deg joint",hwCompute(4,[0,3,0],"manual",[false,true,false]),true);exp("E6","Manual: one column in two assemblies",hwCompute(4,z(4),"manual",[true,true,false]),true);
+  exp("E7","Manual: valid pairs",hwCompute(4,z(4),"manual",[true,false,true]),false);return T}
+function hwTestHTML(){const T=hwTests(),f=T.filter(r=>r[4]!=="PASS").length;return `<p class="note"><b>${T.length-f} of ${T.length} passed.</b></p><div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Case</th><th>Result (1W / 2W)</th><th>Expected</th><th>Status</th></tr></thead><tbody>${T.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td><span class="rst ${r[4]==="PASS"?"ok":"bad"}">${r[4]}</span></td></tr>`).join("")}</tbody></table></div>`}
+window.__hwTests=hwTests;
 function checks(k){const L0=checks0(k);if(!k.w||!isCurved(k.w)||!k.px)return L0;
   return[["f",`Engineering Review Required: curved wall (${curveLabelP(k.w)}). The checks below are for a flat wall and do not approve this curve. Ballast, braces, bracing${k.flown?", hanging bars and rigging points":""} need an approved curved-wall configuration for ${k.T.name}.`],...L0.map(c=>c[0]==="o"?["w",c[1]+" (flat-wall check only)"]:c)]}
 function checks0(k){
@@ -932,7 +1012,7 @@ function renderShipAll(){const s=shipAll();if(!SHIPOK()){$("shipAll").innerHTML=
   `<tr class="cat"><td>Total</td><td class="n">${s.pk}</td><td>${fmt(s.m3*35.3147)} ft³ · about ${s.lf.toFixed(0)} ft of trailer (${(s.lf/53).toFixed(1)} x 53')</td><td class="n">${fmt(s.lb)}</td></tr></tbody>`;
   return s}
 
-function renderWall(){renderCurve();renderSpec();renderProc();renderPow();renderShip();if(typeof renderSheets==="function")renderSheets();if(typeof renderCG==="function")renderCG();const w=S.walls[S.sel],k=calc(w);
+function renderWall(){renderCurve();renderHW();renderSpec();renderProc();renderPow();renderShip();if(typeof renderSheets==="function")renderSheets();if(typeof renderCG==="function")renderCG();const w=S.walls[S.sel],k=calc(w);
   {const bt=k.balT;$("f_bal").placeholder=bt?`Auto: ${fmt(bt.lb)} lb`:"Enter ballast";$("balTag").textContent=k.balAuto?(bt?`auto, ${bt.lbper} lb x ${bt.skis} skis`:"no table for this tile or height"):"override";}
   $("wname").textContent=`${w.name||"Untitled wall"}${n(w.qty)>1?" x "+n(w.qty):""}`;
   $("l_d").textContent=k.tk==="GP"?"Full panel rows":"LED tile rows";$("l_dd").textContent=k.tk==="GP"?"500 x 1000":"500 x 500";$("l_ed").textContent=`500 x 500, ${k.flown?"bottom":"top"} of wall`;$("w_e").style.display=k.T.half?"":"none";
@@ -1118,10 +1198,16 @@ function wallLabel(w){return `${w.name||"Wall"}${n(w.qty)>1?" (x"+n(w.qty)+")":"
 function subLine(w,k){return `${wallLabel(w)}  |  ${k.T.name} ${pitchOf(k.T)} mm  |  ${k.c} x ${k.d}${k.e?` + ${k.e} half row${k.e>1?"s":""}`:""}${k.f?` on ${k.f} spacer rows`:""}  |  ${k.flown?"Flown, half rows at bottom":"Ground supported"+(k.e?", half rows at top":"")}`}
 
 /* ---- sheets ---- */
+/* hardware overlay on PDF elevations: 1W teal, 2W gold, nonzero joints orange with angle, red if invalid */
+function hwOverlay(P,k,g){const H=k.hw;if(S.hwOv===false||!H||!k.c)return;const fly=H.fly,y=fly?g.top-11:g.yb+3,hh=6,cw=0.5*g.u;
+  H.J.forEach((a,i)=>{if(!a)return;const x=g.colX(i+1),col=CANG.includes(a)?HWC.j:HWC.bad;P.line(x,g.top,x,g.ledB,{stroke:col,lw:1.4});if(cw>9)P.text(x,fly?g.ledB+8:g.top-3,`${a>0?"+":""}${a}`,{s:5.6,f:"cb",fill:col,align:"c"})});
+  H.A.forEach(x=>{const xa=g.colX(x.a-1)+0.8,xb=g.colX(x.b)-0.8,col=!H.ok&&H.E.some(e=>e.startsWith(x.id))?HWC.bad:x.type==="2W"?HWC.w2:HWC.w1;P.rect(xa,y,xb-xa,hh,{fill:col});if(xb-xa>16)P.text((xa+xb)/2,y+hh-1.3,x.id,{s:Math.min(4.6,(xb-xa)/4),f:"cb",fill:INK,align:"c"})});
+  const lx=330,ly=126;P.rect(lx,ly-5,8,5,{fill:HWC.w1});P.text(lx+11,ly,`1W ${fly?"header bar":"base bar"} x ${H.n1}`,{s:6.4,fill:MUTE});P.rect(lx+95,ly-5,8,5,{fill:HWC.w2});P.text(lx+106,ly,`2W x ${H.n2}`,{s:6.4,fill:MUTE});
+  if(H.J.some(a=>a)){P.rect(lx+150,ly-5,3,6,{fill:HWC.j});P.text(lx+157,ly,"nonzero joint",{s:6.4,fill:MUTE})}if(!H.ok)P.text(lx+215,ly,"Hardware check failed",{s:6.4,f:"cb",fill:HWC.bad})}
 function shOverview(P,w,k,ctx){if(k.flown&&k.rig)return shOverviewFly(P,w,k,ctx);const T=k.T,W=weights(w,k),G=k.tk==="GP";
   header(P,ctx,"LED Wall Overview",subLine(w,k),[["LED image",ftA(k.wm)+" x "+ftA(k.led),`${k.wm.toFixed(2)} x ${k.led.toFixed(2)} m`],["Resolution",`${k.pxw} x ${k.pxh}`,`${(k.pxw/k.pxh).toFixed(2)}:1`],["Total weight",fmt(W.tot)+" lb","ROE specs + Encore SOP"]]);
   bubble(P,CX0,112,1,"Front View","Viewed from audience  |  Scale: NTS");
-  const g=elev(P,k,{x:118,y:140,w:470,h:330},ledFill);
+  const g=elev(P,k,{x:118,y:140,w:470,h:330},ledFill);hwOverlay(P,k,g);
   dimH(P,g.x0,g.x0+g.ww,g.yb+22,g.yb,ftA(k.wm),mt(k.wm));
   dimV(P,g.x0-22,g.top,g.yb,g.x0,ftA(k.oh),mt(k.oh)+" overall","l");
   dimV(P,g.x0+g.ww+20,g.top,g.ledB,g.x0+g.ww,ftA(k.led),"LED "+mt(k.led),"r");
@@ -1172,7 +1258,7 @@ function rigParts(k){const R=S.rules,r=k.rig,cab=k.tj*0.29+k.circ*1.54+(k.runs+k
 function shOverviewFly(P,w,k,ctx){const T=k.T,G=k.tk==="GP",r=k.rig,R=S.rules;
   header(P,ctx,"LED Wall Overview",subLineF(w,k),[["LED image",ftA(k.wm)+" x "+ftA(k.led),`${k.wm.toFixed(2)} x ${k.led.toFixed(2)} m`],["Resolution",`${k.pxw} x ${k.pxh}`,`${(k.pxw/k.pxh).toFixed(2)}:1`],["Rigged load",fmt(r.total)+" lb",`${r.nm} x ${r.M.short} motors`]]);
   bubble(P,CX0,112,1,"Front View","Viewed from audience  |  Scale: NTS");
-  const g=elev(P,k,{x:118,y:150,w:470,h:320},ledFill,{full:1});
+  const g=elev(P,k,{x:118,y:150,w:470,h:320},ledFill,{full:1});hwOverlay(P,k,g);
   dimH(P,g.x0,g.x0+g.ww,g.yb+22,g.yb,ftA(k.wm),mt(k.wm));
   const dx=(g.tr?Math.min(g.x0,g.tr.tx):g.x0)-22;
   dimV(P,dx,g.ledB,g.yb,g.x0,ftA(k.trim),"image bottom AFF","l");
@@ -1456,6 +1542,8 @@ function shCurve(P,w,k,ctx){const g=curveGeo(w);
   const u=Math.min(AW/Math.max(x1-x0,0.5),(AH-70)/Math.max(y1-y0,0.3)),ox=AX+AW/2-(x0+x1)/2*u,oy=AY+AH/2-(y0+y1)/2*u,X=p=>ox+p[0]*u,Y=p=>oy+p[1]*u;
   P.text(AX+AW/2,AY+8,"UPSTAGE",{s:7,f:"cm",fill:MUTE,align:"c"});P.text(AX+AW/2,AY+AH-4,"AUDIENCE",{s:7,f:"cm",fill:MUTE,align:"c"});
   const A=g.v[0],B=g.v[g.v.length-1];P.line(X(A),Y(A),X(B),Y(B),{stroke:MUTE,lw:0.6,dash:[3,3]});
+  {const H=S.hwOv===false?null:k.hw,lw0=Math.max(2,Math.min(6,0.08*u));if(H)H.A.forEach(x=>{const ca=g.cab[x.a-1],cb2=g.cab[x.b-1];if(!ca||!cb2)return;const dx=cb2.b[0]-ca.a[0],dy=cb2.b[1]-ca.a[1],L=Math.hypot(dx,dy)||1,off=(lw0/2+3.5)/u,nx=dy/L*off,ny=-dx/L*off;
+    P.line(X([ca.a[0]+nx,ca.a[1]+ny])+0.6,Y([ca.a[0]+nx,ca.a[1]+ny]),X([cb2.b[0]+nx,cb2.b[1]+ny])-0.6,Y([cb2.b[0]+nx,cb2.b[1]+ny]),{stroke:x.type==="2W"?HWC.w2:HWC.w1,lw:Math.max(1.6,lw0*0.6)})})}
   g.cab.forEach(cb=>P.line(X(cb.a),Y(cb.a),X(cb.b),Y(cb.b),{stroke:LED1,lw:Math.max(2,Math.min(6,0.08*u))}));
   const lab=g.c<=60&&u*CPW>14;g.J.forEach((a,i)=>{const p=g.v[i+1];P.circ(X(p),Y(p),Math.max(1.8,Math.min(3.2,0.05*u)),{fill:"#fff",stroke:a?RED:INK,lw:0.8});
     if(lab&&a)P.text(X(p),Y(p)-6,`${i+1}: ${a>0?"+":""}${a}`,{s:5.8,f:"cm",fill:INK,align:"c"})});
@@ -1995,7 +2083,7 @@ function tdBuild(){
   // 2 wall designer
   put("walls",$("tabs").closest("section"));
   const hero=document.querySelector(".hero");put("walls",hero);
-  const inputs=card($("wform")),sop=card($("checks"));put("walls",inputs,$("curveCard"));
+  const inputs=card($("wform")),sop=card($("checks"));put("walls",inputs,$("curveCard"),$("hwCard"));
   const specC=card($("spec"));let dwgNote=null;const wts=$("wts"),wtH=wts.previousElementSibling,wtn=$("wtnote"),dwgRow=$("dclear")?$("dclear").closest(".row"):null,dwg=$("dwg");
   put("walls",specC);
   // 3 weights + Encore calculator
@@ -2063,14 +2151,14 @@ function tdAside(){const top=$("tdAsideTop"),pj=$("tdAsideProj"),chk=$("checks")
     unNaN(pj);pj.querySelectorAll("[data-wall]").forEach(a=>a.onclick=e=>{e.preventDefault();S.sel=+a.dataset.wall;all();tdSet("walls")})}}
 function tdDash(){const d=$("tdDash");if(!d)return;const{walls,bal,px,circ}=totals();let full=0,half=0,sx=0,xd=0,wt=0;const rows=[];
   S.walls.forEach((w,i)=>{const k=calc(w),W=weights(w,k),c=checks(k),f=c.some(x=>x[0]==="f"),wa=c.some(x=>x[0]==="w");full+=k.full;half+=k.half;sx+=k.sx;xd+=k.xdm+k.xdb;wt+=W.tot;
-    rows.push(`<tr class="click" data-wall="${i}"><td><i class="dot ${f?"f":wa?"w":""}"></i> ${esc(w.name||"Wall "+(i+1))}</td><td>${k.tk}</td><td>${k.c} x ${k.d}${k.e?" +"+k.e+"h":""}</td><td class="n">${ft(k.wm)} x ${ft(k.led)}</td><td class="n">${k.pxw} x ${k.pxh}</td><td>${k.flown?"Flown":"Ground"}</td><td>${k.red&&k.pred?"Full":k.red?"Data":k.pred?"Processor":"None"}</td><td>${(()=>{if(!isCurved(w))return"Flat";const g=curveGeo(w);return`${curveLabel(w)}<br><small>chord ${ft(g.chord)}, depth ${ft(g.depth)}</small>`})()}</td><td class="n">${fmt(k.bal)}</td><td class="n">${fmt(W.tot)}</td></tr>`)});
+    rows.push(`<tr class="click" data-wall="${i}"><td><i class="dot ${f?"f":wa?"w":""}"></i> ${esc(w.name||"Wall "+(i+1))}</td><td>${k.tk}</td><td>${k.c} x ${k.d}${k.e?" +"+k.e+"h":""}</td><td class="n">${ft(k.wm)} x ${ft(k.led)}</td><td class="n">${k.pxw} x ${k.pxh}</td><td>${k.flown?"Flown":"Ground"}</td><td>${k.hw?`${k.hw.n2} x 2W, ${k.hw.n1} x 1W${k.hw.ok?"":" <b style='color:var(--red)'>!</b>"}`:"-"}</td><td>${k.red&&k.pred?"Full":k.red?"Data":k.pred?"Processor":"None"}</td><td>${(()=>{if(!isCurved(w))return"Flat";const g=curveGeo(w);return`${curveLabel(w)}<br><small>chord ${ft(g.chord)}, depth ${ft(g.depth)}</small>`})()}</td><td class="n">${fmt(k.bal)}</td><td class="n">${fmt(W.tot)}</td></tr>`)});
   let SA={lb:0,pk:0,lf:0};try{SA=shipAll()}catch(e){}const iss=tdIssues(),fc=iss.filter(x=>x.s==="f").length,wc=iss.filter(x=>x.s==="w").length;
   d.innerHTML=`<div class="card"><div class="tcards">${tcard("Walls",walls,"each wall entered on its own")}${tcard("Panels",fmt(full),`${fmt(half)} half · ${ttag("calc")}`)}
     ${tcard("Pixels",`${(px/1e6).toFixed(2)}M`,"all walls")}${tcard("Processing",`${sx} SX40`,`${xd} XD boxes`)}${tcard("Power",`${circ} circuits`,"20 A at 208 V")}
     ${tcard("Ballast",`${fmt(bal)} lb`,`${fmt(Math.ceil(bal/S.rules.plate))} x ${S.rules.plate} lb · ${ttag("sop")}`)}${tcard("Wall weight",`${fmt(wt)} lb`,`${fmt(wt*0.4536)} kg · ${ttag("mv")}`)}
     ${tcard("Shipping",`${fmt(SA.lb)} lb`,`${SA.pk} packages · ${ttag("est")}`)}${tcard("Truck space",`${SA.lf.toFixed(0)} ft`,`${(SA.lf/53).toFixed(1)} x 53' trailer`)}
     ${tcard("Validation",fc?`${fc} critical`:wc?`${wc} warnings`:"No issues",fc||wc?"see Project validation":"preliminary, confirm before load-in",fc?"crit":wc?"warn":"okc")}</div></div>
-    <div class="card"><h2>Wall schedule</h2>${S.walls.length?`<div class="scroll"><table class="stack sched"><thead><tr><th>Wall</th><th>Tile</th><th>Tiles</th><th class="n">Size</th><th class="n">Resolution</th><th>Support</th><th>Redundancy</th><th>Shape</th><th class="n">Ballast lb</th><th class="n">Weight lb</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">No walls yet. <button class="btn pri sm" id="tdFirst">Add first wall</button></p>`}</div>`;
+    <div class="card"><h2>Wall schedule</h2>${S.walls.length?`<div class="scroll"><table class="stack sched"><thead><tr><th>Wall</th><th>Tile</th><th>Tiles</th><th class="n">Size</th><th class="n">Resolution</th><th>Support</th><th>Hardware</th><th>Redundancy</th><th>Shape</th><th class="n">Ballast lb</th><th class="n">Weight lb</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:`<p class="note">No walls yet. <button class="btn pri sm" id="tdFirst">Add first wall</button></p>`}</div>`;
   unNaN(d);d.querySelectorAll("tr[data-wall]").forEach(r=>r.onclick=()=>{S.sel=+r.dataset.wall;all();tdSet("walls")});
   const fb=$("tdFirst");if(fb)fb.onclick=()=>{$("addFirst").click();tdSet("walls")}}
 
