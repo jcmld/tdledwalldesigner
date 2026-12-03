@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.28** (shown in the app header).
+Current version: **2.29** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -94,7 +94,10 @@ Open **Wall Designer > Curve Import And Geometry Analyzer** to turn a Vectorwork
    follows) or lock it before running Analyze again. **Lock the endpoint** keeps the far end on the design.
 6. **Validation** is in three separate parts: geometric accuracy, hardware compatibility and structural engineering
    (always Engineering Review Required).
-7. **Use this in Wall Designer** copies the columns and angles into the wall; power, data, processing, redundancy,
+7. **Send results to Curve Designer > Custom automatically** (on by default): as soon as you Analyze, pick a
+   configuration or change a connection, the column count and every connection angle go straight into
+   **Curve Designer > Custom** for that wall. Results are only sent to the wall you analyzed, and never when the
+   drawing has unsupported (red) angles. Untick it to send by hand with **Use this in Wall Designer**, which copies the columns and angles into the wall; power, data, processing, redundancy,
    weights, hardware, drawings and lists all update. The drawing set gains a **Curve Import Comparison** sheet.
    Downloads: **CSV** connection schedule, **DXF** (columns, joints, numbers and angles in the original units and
    position, to bring back into Vectorworks) and a **PDF report**. Your original DXF is never changed.

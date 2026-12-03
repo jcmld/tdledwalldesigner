@@ -429,7 +429,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.28";
+const APP_VERSION="2.29";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -703,7 +703,7 @@ window.__hwTests=hwTests;
 const IMPU={0:["Unitless",NaN],1:["Inches",0.0254],2:["Feet",0.3048],4:["Millimeters",0.001],5:["Centimeters",0.01],6:["Meters",1],14:["Decimeters",0.1]};
 /* product geometry: column width from ROE specs; cabinet depth only where verified (GP2.6: 80 mm, ROE Graphite spec) */
 const IMPPROF={GP:{w:0.5,depth:0.08,angles:[0,3,-3,5,-5],ang:"ROE lists Graphite curving 0, 3, 5 deg concave/convex"},DM:{w:0.5,depth:null,angles:[0,3,-3,5,-5],ang:"not verified"},BP:{w:0.5,depth:null,angles:[0,3,-3,5,-5],ang:"not verified"}};
-let IMP={dxf:null,file:"",layer:"",path:-1,unit:null,unitOK:false,cal:1,ref:"face",aud:"right",rev:false,mode:"fit",tol:25,locks:{},lockEnd:false,res:null,sel:-1,cfgs:[],cfgI:0,view:null};
+let IMP={auto:true,wall:null,dxf:null,file:"",layer:"",path:-1,unit:null,unitOK:false,cal:1,ref:"face",aud:"right",rev:false,mode:"fit",tol:25,locks:{},lockEnd:false,res:null,sel:-1,cfgs:[],cfgI:0,view:null};
 /* ---- DXF parsing ---- */
 function dxfPairs(txt){const L=txt.replace(/\r/g,"").split("\n"),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i].trim(),10),L[i+1].trim()]);return P}
 function dxfParse(txt){const P=dxfPairs(txt);if(!P.length||!P.some(p=>p[0]===0))throw new Error("This doesn't look like a DXF file.");
@@ -872,8 +872,8 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
     <tr><td>Geometric accuracy</td><td><span class="rst ${st.bad.length?"bad":geoOK?"ok":"warn"}">${st.bad.length?"FAIL":geoOK?"PASS":"WARNING"}</span></td><td class="note">${st.bad.length?`Unsupported angles at connection ${st.bad.map(i=>i+1).join(", ")}. Pick an approved angle; nothing is substituted automatically.`:geoOK?`Within ${IMP.tol} mm everywhere, including the endpoint`:`Max ${mm(c.max)}, endpoint ${mm(c.end)}: over ${IMP.tol} mm`}</td></tr>
     <tr><td>Hardware compatibility</td><td><span class="rst ${H.ok&&!st.bad.length?"warn":"bad"}">${H.ok&&!st.bad.length?"WARNING":"FAIL"}</span></td><td class="note">${H.ok&&!st.bad.length?`${H.n2} x 2W + ${H.n1} x 1W; angle-specific locking hardware and accessories not verified for ${esc(R.pr===IMPPROF.GP?"Graphite":"this panel")}`:esc((H.E[0]||"Unsupported angles"))}</td></tr>
     <tr><td>Structural engineering</td><td><span class="rst bad">REVIEW</span></td><td class="note">Engineering Review Required. A buildable shape is not structural approval.</td></tr></tbody></table></div>
-  <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn pri" id="impAccept"${st.bad.length?" disabled":""}>Use this in Wall Designer</button><button class="btn" id="impCSV">Download CSV</button><button class="btn" id="impDXF">Download DXF</button><button class="btn" id="impPDF">Download PDF report</button></div>
-  <p class="note" id="impMsg"></p>`:""}
+  <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><label class="cklbl" style="width:100%"><input type="checkbox" id="impAuto"${IMP.auto?" checked":""}> Send results to Curve Designer &gt; Custom automatically</label><button class="btn${IMP.auto?"":" pri"}" id="impAccept"${st.bad.length?" disabled":""}>Use this in Wall Designer</button><button class="btn" id="impCSV">Download CSV</button><button class="btn" id="impDXF">Download DXF</button><button class="btn" id="impPDF">Download PDF report</button></div>
+  <p class="note" id="impMsg">${IMP.wall&&IMP.wall!==S.walls[S.sel]?`These results were analyzed for ${esc(IMP.wall.name||"another wall")}, so they are not sent to this wall. Tap Analyze to fit this wall.`:st.bad.length?"Not sent to Curve Designer: the drawing has angles the hardware does not support (red). Change those connections first.":""}</p>`:""}
   <details class="cfind"><summary>Run the import tests</summary><div id="impTest"></div></details>`;
   $("impFile").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{IMP.dxf=dxfParse(rd.result);IMP.file=f.name;IMP.layer="";IMP.path=0;IMP.unit=IMPU[IMP.dxf.ins]&&isFinite(IMPU[IMP.dxf.ins][1])?IMP.dxf.ins:null;IMP.unitOK=false;IMP.cal=1;IMP.res=null;IMP.view=null;IMP.locks={};IMP.sel=-1}catch(x){IMP.dxf=null;IMP.res={E:[x.message||"Could not read that file."]}}renderImp()};rd.readAsText(f)};
   if(D){$("impLayer").onchange=e=>{IMP.layer=e.target.value;IMP.path=0;IMP.res=null;renderImp()};$("impPath").onchange=e=>{IMP.path=+e.target.value;IMP.res=null;IMP.view=null;renderImp()};
@@ -882,7 +882,7 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
     $("impRef").value=IMP.ref;$("impAud").value=IMP.aud;$("impRev").value=IMP.rev?"1":"0";$("impMode").value=IMP.mode;
     $("impRef").onchange=e=>IMP.ref=e.target.value;$("impAud").onchange=e=>IMP.aud=e.target.value;$("impRev").onchange=e=>IMP.rev=e.target.value==="1";$("impMode").onchange=e=>IMP.mode=e.target.value;
     $("impTol").onchange=e=>{IMP.tol=Math.max(1,+e.target.value||25);renderImp()};$("impEnd").onchange=e=>IMP.lockEnd=e.target.checked;
-    $("impGo").onclick=()=>{$("impGo").textContent="Analyzing...";setTimeout(()=>{IMP.res=impAnalyse();IMP.cfgI=0;IMP.sel=-1;IMP.view=null;renderImp()},20)};
+    $("impGo").onclick=()=>{$("impGo").textContent="Analyzing...";setTimeout(()=>{IMP.res=impAnalyse();IMP.wall=S.walls[S.sel];IMP.cfgI=0;IMP.sel=-1;IMP.view=null;renderImp()},20)};
     if($("impUnlock"))$("impUnlock").onclick=()=>{IMP.locks={};renderImp()}}
   if(c){el.querySelectorAll("[name=impC]").forEach(r=>r.onchange=()=>{IMP.cfgI=+r.value;IMP.sel=-1;renderImp()});
     el.querySelectorAll("[data-ij]").forEach(p=>p.onclick=ev=>{ev.stopPropagation();IMP.sel=+p.dataset.ij;renderImp()});
@@ -897,7 +897,11 @@ function renderImp(){const el=$("impBox");if(!el)return;const D=IMP.dxf,chains=D
     svg.addEventListener("pointerup",()=>{drag=null});
     const A=()=>{const s2=impStats(c,R.tgt),dec=R.tgt.filter((p,i)=>i%Math.max(1,Math.ceil(R.tgt.length/400))===0||i===R.tgt.length-1);return{file:IMP.file,layer:IMP.layer||"all layers",mode:IMP.mode,N:c.N,J:c.J.slice(),V:c.V,tgt:dec,L:R.P.len,max:c.max,avg:c.avg,end:c.end,vd:c.vd,tol:IMP.tol,...s2,ref:IMP.ref,aud:IMP.aud}};
     const nm=()=>`${(S.proj||"LED Walls").replace(/[^\w\- ]+/g,"").trim()} - ${(S.walls[S.sel].name||"Wall").replace(/[^\w\- ]+/g,"")} - Curve Import`;
-    $("impAccept").onclick=()=>{const w=S.walls[S.sel];w.mode="tiles";w.c=c.N;w.jang=c.J.slice();w.geo=c.J.some(a=>a)?"custom":"flat";w.imp=A();save();all();$("impMsg").textContent=`Copied into ${w.name||"this wall"}: ${c.N} columns and ${c.J.length} connection angles. Power, data, processing, redundancy, weights, hardware, drawings and the equipment list now use it.`};
+    const push=quiet=>{const w=S.walls[S.sel];w.mode="tiles";w.c=c.N;w.jang=c.J.slice();w.geo="custom";w.imp=A();IMP.wall=w;save();all();const m=$("impMsg");if(m)m.textContent=`${quiet?"Sent automatically to":"Copied into"} ${w.name||"this wall"}: ${c.N} columns and ${c.J.length} connection angles are now in Curve Designer > Custom. Power, data, processing, redundancy, weights, hardware, drawings and the equipment list use them.`};
+    $("impAccept").onclick=()=>push(false);
+    $("impAuto").onchange=e=>{IMP.auto=e.target.checked;renderImp()};
+    {const w=S.walls[S.sel],same=w.mode==="tiles"&&w.c===c.N&&w.geo==="custom"&&JSON.stringify(curveJ(w))===JSON.stringify(c.J);
+     if(IMP.auto&&!st.bad.length&&(!IMP.wall||IMP.wall===w)&&!same)setTimeout(()=>push(true),0)}
     $("impCSV").onclick=()=>DL.save({filename:nm()+" - Connections.csv",data:new Blob([impCSV(c)],{type:"text/csv"})});
     $("impDXF").onclick=()=>DL.save({filename:nm()+" - LED Wall.dxf",data:new Blob([impDXF(c,R.P.f)],{type:"application/dxf"})});
     $("impPDF").onclick=async()=>{const m=$("impMsg");try{if(!window.PDFLib){m.textContent="PDF library did not load.";return}m.textContent="Building PDF...";const w=S.walls[S.sel],k=calc(w),P=mk();frame(P);const ctx={code:"L-IMP",idx:1,total:1,title:"Curve Import Comparison",wallLabel:wallLabel(w)};
