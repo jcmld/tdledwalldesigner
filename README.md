@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.27** (shown in the app header).
+Current version: **2.28** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -73,6 +73,33 @@ only, or Full redundancy. The setting shows on the dashboard, the wall summary, 
   backup processor trunk purple (dashed).
 - **Equipment list:** primary and redundancy hardware are separate rows (primary SX40 / backup SX40, primary XD /
   redundant XD, primary / backup processor trunks, primary / redundant home runs, video input cables, video DA).
+
+## Curve Import And Geometry Analyzer (DXF)
+
+Open **Wall Designer > Curve Import And Geometry Analyzer** to turn a Vectorworks curve into a buildable ROE wall.
+
+1. **DXF file:** reads lines, polylines, lightweight polylines (with bulge arcs), arcs, circles and splines. Pieces
+   that touch are joined into one path. Pick the **CAD layer** and the **wall path**.
+2. **Units:** the file's units are detected; choose them if missing and tick **Scale confirmed**. To calibrate, type
+   what the selected path really measures.
+3. **The path is the** LED face, panel centerline or connection axis (centerline / axis are moved to the LED face
+   using the cabinet depth where it's verified: Graphite 80 mm). Set which side the **audience** is on and whether
+   **column 1** is at the path start or end.
+4. **Analysis:** *Fit LED columns to a design curve* searches the whole wall at once using only 0°, ±3° and ±5°
+   (no joint-by-joint rounding), tries the nearest column counts and start angles, and lists the best configurations
+   with max, average and endpoint deviation. *Measure an existing segmented wall* reads the angle at every corner;
+   unsupported angles are shown in red and never replaced automatically.
+5. **Plan view:** gray dashed = imported design, gold = LED wall, teal = connections, orange = over tolerance,
+   red = unsupported. Drag to pan, scroll/pinch to zoom. Tap a connection to change its angle (the rest of the wall
+   follows) or lock it before running Analyze again. **Lock the endpoint** keeps the far end on the design.
+6. **Validation** is in three separate parts: geometric accuracy, hardware compatibility and structural engineering
+   (always Engineering Review Required).
+7. **Use this in Wall Designer** copies the columns and angles into the wall; power, data, processing, redundancy,
+   weights, hardware, drawings and lists all update. The drawing set gains a **Curve Import Comparison** sheet.
+   Downloads: **CSV** connection schedule, **DXF** (columns, joints, numbers and angles in the original units and
+   position, to bring back into Vectorworks) and a **PDF report**. Your original DXF is never changed.
+8. **Run the import tests** checks straight, constant-radius, compound and S-curves, unsupported angles, wrong units,
+   unconfirmed scale, bad files, gaps, bulges, splines and joined paths.
 
 ## Header And Ground Hardware (1W / 2W)
 
