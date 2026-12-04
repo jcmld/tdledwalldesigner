@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.35** (shown in the app header).
+Current version: **2.36** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -19,7 +19,8 @@ The app is laid out in numbered steps (the list on the left; on a phone, tap ☰
    On Graphite GP2.6 a **full panel** is 500 x 1000 mm and a **half panel** is 500 x 500 mm.
    Half-panel rows go **on top** for ground walls and **at the bottom** for flown walls.
    To change the order of walls, select a wall and tap **◀ Move earlier** or **Move later ▶** (under Duplicate /
-   Delete wall). Tabs, drawings, the equipment list and the Screen Builder follow the new order.
+   Delete wall). Tabs, drawings, the equipment list and the Screen Builder follow the new order: in the Screen
+   Builder the wall screens swap places left to right, keeping the same gaps (screens you added by hand stay put).
 3. **Weight and Ballast** – wall weight from spec sheets and your data file; ballast from the Encore ballast table.
 4. **Processing and Data** – Brompton SX40 / XD plan and data cabling.
 5. **Power Distribution** – TRUE1 circuits, Socapex breakouts and distros.

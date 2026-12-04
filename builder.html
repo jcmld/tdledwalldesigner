@@ -4348,7 +4348,7 @@ function example(){
 }
 
 // Per-layout parts of a guide (see Layouts below).
-const LAY_KEYS = ['screens', 'objects', 'notes', 'ground', 'match', 'gap', 'sel', 'objAnchor'];
+const LAY_KEYS = ['screens', 'objects', 'notes', 'ground', 'match', 'gap', 'sel', 'objAnchor', 'hostOrder'];
 const pickLay = o => Object.fromEntries(LAY_KEYS.map(k => [k, o[k]]));
 let S;
 try {
@@ -9546,6 +9546,15 @@ function hostSync(m){
     if (!!s.support !== !!w.support){ if (w.support) s.support = true; else delete s.support; changed = true; }
     const y = gy - (w.bottom || 0) - dims(s).h; if (Math.abs(s.y - y) > 0.5){ s.y = y; changed = true; }
   }
+  /* wall order: when the walls are reordered in the Wall Designer, the linked screens swap places left to right,
+     keeping the same left edge and the same gaps between screens. Screens added by hand are not moved. */
+  { const order = walls.map(w => w.cid), linked = order.map(c => S.screens.find(x => x.calc === c)).filter(Boolean);
+    const byX = linked.slice().sort((a, b) => a.x - b.x), prev = Array.isArray(S.hostOrder) ? S.hostOrder : byX.map(x => x.calc);
+    const now = linked.map(x => x.calc), was = prev.filter(c => now.includes(c));
+    if (linked.length > 1 && was.length === now.length && was.join('|') !== now.join('|')){
+      const gaps = byX.slice(0, -1).map((a, i) => byX[i + 1].x - (a.x + dims(a).w)); let x = byX[0].x;
+      linked.forEach((sc, i) => { sc.x = x; x += dims(sc).w + (i < gaps.length ? gaps[i] : (S.gap || 0)); }); changed = true; }
+    if (!Array.isArray(S.hostOrder) || S.hostOrder.join('|') !== order.join('|')){ S.hostOrder = order; changed = true; } }
   if (changed){ refreshAll(); if (m.fit) fitView(); renderStage(); }
 }
 if (window.__HOSTED){
