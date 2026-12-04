@@ -284,6 +284,7 @@ body.bmode main,body.bmode header.top{display:none!important}
       </div>
       <p class="note">Ballast is calculated from the tile count and height using the Encore ballast table, then divided across braces (one per column by default). Leave it blank for auto; type a number only to override it with an engineered value.</p>
       <div class="row"><button class="btn" id="dup">Duplicate wall</button><button class="btn" id="del">Delete wall</button></div>
+      <div class="row" role="group" aria-label="Wall order"><button class="btn" id="wUp" title="Move this wall one place earlier in the wall list">&#9664; Move earlier</button><button class="btn" id="wDn" title="Move this wall one place later in the wall list">Move later &#9654;</button><span class="note" id="wOrd" style="align-self:center;margin:0"></span></div>
     </div>
     <div class="card" id="curveCard"><h2>Curve Designer</h2><div id="curve"></div></div>
     <div class="card" id="hwCard"><h2>Header And Ground Hardware</h2><div id="hwBox"></div></div>
@@ -438,7 +439,7 @@ body.bmode main,body.bmode header.top{display:none!important}
    Encore calculator values and any value not yet taken from an official spec sheet come from a data file that the
    user loads on their own device (Rules and Settings > Device data file). It is stored on this device only.
    Without it those values show as "missing" - nothing is invented. */
-const APP_VERSION="2.33";
+const APP_VERSION="2.34";
 const STORE_DATA="tdledwalldesigner.data";
 let DATA=null;try{const r=JSON.parse(localStorage.getItem(STORE_DATA));if(r&&typeof r==="object")DATA={...(r.extra||{}),...r}}catch(e){}
 const NUM=v=>typeof v==="number"&&isFinite(v)?v:NaN;
@@ -1325,7 +1326,7 @@ function renderWall(){renderCurve();renderHW();if($("impDet")&&$("impDet").open&
   drawElev(k);
 }
 
-function renderWallSel(){const sel=$("wallSel");if(!sel)return;if(!S.walls.length){sel.innerHTML="<option>No walls yet</option>";$("wallPos").textContent="";return}sel.innerHTML=S.walls.map((w,i)=>{const k=calc(w);return`<option value="${i}"${i===S.sel?" selected":""}>${esc(w.name||"Wall "+(i+1))} · ${k.c} x ${k.d}${k.e?" +"+k.e+"h":""} ${k.tk}${k.flown?" flown":""}</option>`}).join("");$("wallPos").textContent=`${S.sel+1} of ${S.walls.length}`}
+function renderWallSel(){const sel=$("wallSel");if(!sel)return;if(!S.walls.length){sel.innerHTML="<option>No walls yet</option>";$("wallPos").textContent="";return}sel.innerHTML=S.walls.map((w,i)=>{const k=calc(w);return`<option value="${i}"${i===S.sel?" selected":""}>${esc(w.name||"Wall "+(i+1))} · ${k.c} x ${k.d}${k.e?" +"+k.e+"h":""} ${k.tk}${k.flown?" flown":""}</option>`}).join("");{const u=$("wUp"),v=$("wDn");if(u){u.disabled=S.sel<=0;v.disabled=S.sel>=S.walls.length-1}}$("wallPos").textContent=`${S.sel+1} of ${S.walls.length}`}
 function renderTabs(){renderWallSel();$("tabs").innerHTML=S.walls.map((w,i)=>`<button class="tab" role="tab" aria-selected="${i===S.sel}" data-i="${i}">${esc(w.name||"Wall "+(i+1))}${n(w.qty)>1?" x"+n(w.qty):""}${i===S.sel?`<span class="tabx" data-del="1" role="button" aria-label="Delete ${esc(w.name||"wall")}">&times;</span>`:""}</button>`).join("")+`<button class="tab add" id="addw">+ Add wall</button>`}
 
 const FK=["name","t","sup","trim","tr","mot","nm","att","grid","mode","du","dw","dh","ds","qty","c","d","e","f","bal","cpb","red","pred"],TXT=["name","red","pred","t","mode","du","sup","tr","mot","att"];
@@ -1359,7 +1360,11 @@ $("dup").onclick=()=>{S.walls.splice(S.sel+1,0,{...S.walls[S.sel],name:(S.walls[
 let lastDel=null,undoT;
 function delWall(){const i=S.sel;lastDel={w:S.walls[i],i};S.walls.splice(i,1);S.sel=Math.max(0,i-1);all();
   $("undotxt").textContent=`Deleted ${lastDel.w.name||"wall"}.`;$("undo").classList.add("on");clearTimeout(undoT);undoT=setTimeout(()=>$("undo").classList.remove("on"),8000)}
-$("del").onclick=delWall;$("del2").onclick=delWall;
+$("del").onclick=delWall;
+/* change the order of walls: drawings, lists, tabs and the builder follow this order */
+function moveWall(d){const i=S.sel,j=i+d;if(j<0||j>=S.walls.length)return;[S.walls[i],S.walls[j]]=[S.walls[j],S.walls[i]];S.sel=j;save();all();
+  const o=$("wOrd");if(o)o.textContent=`Now wall ${j+1} of ${S.walls.length}.`}
+$("wUp").onclick=()=>moveWall(-1);$("wDn").onclick=()=>moveWall(1);$("del2").onclick=delWall;
 $("undobtn").onclick=()=>{if(!lastDel)return;S.walls.splice(Math.min(lastDel.i,S.walls.length),0,lastDel.w);S.sel=Math.min(lastDel.i,S.walls.length-1);lastDel=null;$("undo").classList.remove("on");all()};
 $("proj").addEventListener("input",e=>{S.proj=e.target.value;save()});
 $("rules").addEventListener("input",e=>{const k=e.target.dataset.r;if(k&&e.target.value!==""){S.rules[k]=Number(e.target.value);renderWall();renderPL();save()}});
