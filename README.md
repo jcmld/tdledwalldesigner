@@ -8,7 +8,7 @@ A planning tool for technical directors and LED leads building ROE LED walls for
 It runs in any modern browser, installs on a phone or laptop like an app, and works with no internet
 after you have opened it online once.
 
-Current version: **2.34** (shown in the app header).
+Current version: **2.35** (shown in the app header).
 
 ## What the app does (version 2.00)
 
@@ -172,7 +172,7 @@ Delay, Prompter, Confidence or DSM are marked as delay / other automatically.
 - **Android (Chrome):** open the site, tap **⋮**, then **Install app** (or **Add to Home screen**).
 - **Laptop (Chrome or Edge):** click the **install** icon at the right end of the address bar, or **⋮ → Cast, save and share → Install page as app**.
 
-After you have opened it online once, it works with no internet. It opens in its own window with the gold TD icon.
+After you have opened it online once, it works with no internet. It opens in its own window with the gold TD LED icon. If you installed it before v2.35 and still see the old icon, remove it from the home screen and add it again.
 
 ## Using the app
 

@@ -31,7 +31,7 @@ The owner is **not a programmer**. For every change:
 - `fonts/` – Roboto subsets (drawing set) and Inter subsets (content guide, SIL Open Font License) embedded in the PDFs only (the app itself uses system fonts).
 - `sw.js` – service worker (offline support). Pages network-first with a short timeout, everything else cache-first.
   Its `VERSION` must always equal `APP_VERSION`. Every file above is in `PRECACHE`.
-- `manifest.webmanifest` and `icons/` – make the app installable. Icons are made from the owner's gold "TD" logo (TD_LED2.png).
+- `manifest.webmanifest` and `icons/` – make the app installable. Icons are made from the owner's gold "TD LED" app icon (v2.35, the gold LED panel artwork).
 - `README.md` – user-facing documentation.
 - No build step, no package manager. **Relative paths only** (the site lives in a sub-folder).
 
